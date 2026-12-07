@@ -1,7 +1,7 @@
 import { workoutsApi } from "../api/workouts";
 import type { SetRequest, WorkoutResponse } from "../types/workout";
 
-interface QueuedSet {
+export interface QueuedSet {
   id: string; // clave local, no confundir con el id del set en el backend
   workoutId: number;
   workoutExerciseId: number;
@@ -14,6 +14,7 @@ const MAX_BACKOFF_MS = 30_000;
 
 type Listener = (pendingCount: number) => void;
 type SyncListener = (workout: WorkoutResponse) => void;
+type ErrorListener = (message: string) => void;
 
 function readQueue(): QueuedSet[] {
   try {
@@ -35,6 +36,7 @@ class OfflineQueue {
   private queue: QueuedSet[] = readQueue();
   private listeners = new Set<Listener>();
   private syncListeners = new Set<SyncListener>();
+  private errorListeners = new Set<ErrorListener>();
   private flushTimer: ReturnType<typeof setTimeout> | null = null;
   private flushing = false;
 
@@ -57,6 +59,39 @@ class OfflineQueue {
   onSync(listener: SyncListener): () => void {
     this.syncListeners.add(listener);
     return () => this.syncListeners.delete(listener);
+  }
+
+  // Se dispara cuando el servidor rechaza definitivamente una serie (4xx),
+  // para avisar al usuario en vez de reintentar para siempre.
+  onError(listener: ErrorListener): () => void {
+    this.errorListeners.add(listener);
+    return () => this.errorListeners.delete(listener);
+  }
+
+  // Series aún no confirmadas por el servidor para un entrenamiento.
+  // El store las vuelve a aplicar encima de cualquier respuesta del servidor,
+  // para que una serie marcada no "se desmarque" mientras espera su turno.
+  pendingFor(workoutId: number): QueuedSet[] {
+    return this.queue.filter((item) => item.workoutId === workoutId);
+  }
+
+  // Intenta enviar ya todas las series pendientes de un entrenamiento.
+  // Devuelve true si quedaron todas guardadas.
+  async drain(workoutId: number): Promise<boolean> {
+    for (let guard = 0; guard < 200; guard++) {
+      if (this.pendingFor(workoutId).length === 0) return true;
+      if (this.flushing) {
+        await new Promise((r) => setTimeout(r, 150));
+        continue;
+      }
+      const before = this.queue[0];
+      const attemptsBefore = before?.attempts ?? 0;
+      await this.flush();
+      // Si el primero sigue ahí con un intento más, el envío falló: no insistir.
+      if (this.queue[0] === before && (before?.attempts ?? 0) > attemptsBefore) return false;
+      if (!navigator.onLine) return false;
+    }
+    return this.pendingFor(workoutId).length === 0;
   }
 
   enqueue(workoutId: number, workoutExerciseId: number, data: SetRequest): void {
@@ -97,7 +132,21 @@ class OfflineQueue {
       this.syncListeners.forEach((l) => l(workout));
       this.flushing = false;
       if (this.queue.length > 0) this.scheduleFlush(0);
-    } catch {
+    } catch (err) {
+      const status = (err as { status?: number })?.status;
+      // 4xx (salvo sesión expirada, timeout o rate limit) = el servidor nunca la va
+      // a aceptar. 401 se conserva: se reenvía al volver a iniciar sesión.
+      // La sacamos de la cola y avisamos, en vez de bloquear las demás series.
+      if (status != null && status >= 400 && status < 500 && ![401, 408, 429].includes(status)) {
+        this.queue = this.queue.filter((q) => q.id !== item.id);
+        this.persist();
+        const message =
+          (err as { message?: string })?.message ?? "El servidor rechazó la serie";
+        this.errorListeners.forEach((l) => l(`Serie ${item.data.setNumber} no guardada: ${message}`));
+        this.flushing = false;
+        if (this.queue.length > 0) this.scheduleFlush(0);
+        return;
+      }
       item.attempts += 1;
       this.persist();
       this.flushing = false;

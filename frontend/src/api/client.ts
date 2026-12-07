@@ -47,6 +47,7 @@ apiClient.interceptors.response.use(
       if (isSessionExpired) {
         tokenStorage.clear();
         localStorage.removeItem(AUTH_STORE_KEY);
+        localStorage.removeItem("gym-tracker:active-workout");
         // Redirección dura (no client-side) para garantizar un estado limpio,
         // sin depender de que algún componente siga montado para reaccionar.
         if (!window.location.pathname.startsWith("/login")) {
@@ -54,9 +55,25 @@ apiClient.interceptors.response.use(
         }
       }
 
-      if (error.response.data) {
-        return Promise.reject(new ApiRequestError(error.response.data));
-      }
+      // Respuesta con el formato ApiError del backend → su mensaje.
+      // Cualquier otra cosa (texto plano, HTML de un proxy, cuerpo vacío)
+      // → mensaje genérico con el código, en vez de un error sin texto que
+      // deja la pantalla "sin hacer nada".
+      const data = error.response.data as Partial<ApiError> | string | undefined;
+      const status = error.response.status;
+      const isApiError = typeof data === "object" && data !== null && !!data.message;
+      return Promise.reject(
+        new ApiRequestError(
+          isApiError
+            ? { ...(data as ApiError), status: (data as ApiError).status ?? status }
+            : {
+                timestamp: new Date().toISOString(),
+                status,
+                error: "Error",
+                message: `El servidor respondió con un error (${status}). Inténtalo de nuevo.`,
+              }
+        )
+      );
     }
     return Promise.reject(error);
   }

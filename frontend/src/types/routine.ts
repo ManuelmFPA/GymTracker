@@ -32,4 +32,15 @@ export interface RoutineResponse {
   description: string | null;
   createdAt: string; // ISO LocalDateTime
   exercises: RoutineExerciseResponse[];
+  shareCode: string | null; // null = no compartida
+}
+
+// Vista previa de una rutina compartida por enlace/código.
+export interface SharedRoutineResponse {
+  code: string;
+  name: string;
+  description: string | null;
+  authorName: string;
+  own: boolean; // true si es una rutina mía
+  exercises: RoutineExerciseResponse[];
 }

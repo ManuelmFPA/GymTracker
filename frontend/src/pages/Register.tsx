@@ -1,11 +1,14 @@
 import { type FormEvent, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { ApiRequestError } from "../types/common";
 
 export default function Register() {
   const { register, isLoading } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  // Si llegó desde un enlace (p. ej. una rutina compartida), volver ahí al registrarse.
+  const from = (location.state as { from?: Location })?.from?.pathname ?? "/";
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -27,7 +30,7 @@ export default function Register() {
 
     try {
       await register({ name, email, password });
-      navigate("/", { replace: true });
+      navigate(from, { replace: true });
     } catch (err) {
       if (err instanceof ApiRequestError && err.fieldErrors) {
         setFieldErrors(err.fieldErrors);
@@ -113,7 +116,7 @@ export default function Register() {
 
         <p className="text-sm text-slate-500 mt-4 text-center">
           ¿Ya tienes cuenta?{" "}
-          <Link to="/login" className="text-blue-600 font-medium hover:underline">
+          <Link to="/login" state={location.state} className="text-blue-600 font-medium hover:underline">
             Inicia sesión
           </Link>
         </p>

@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { routinesApi } from "../api/routines";
 import { useWorkoutStore } from "../store/workoutStore";
 import type { RoutineResponse } from "../types/routine";
 import { ApiRequestError } from "../types/common";
+import { ShareRoutineModal } from "../components/ShareRoutineModal";
 
 export default function Rutinas() {
   const [routines, setRoutines] = useState<RoutineResponse[]>([]);
@@ -13,9 +14,27 @@ export default function Rutinas() {
   const [startingId, setStartingId] = useState<number | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const [sharing, setSharing] = useState<RoutineResponse | null>(null);
+  const [codeInput, setCodeInput] = useState("");
 
-  const { activeWorkout, start } = useWorkoutStore();
+  const { activeWorkout, start, loadActive } = useWorkoutStore();
   const navigate = useNavigate();
+  const location = useLocation();
+  // Nombre de la rutina recién guardada desde un enlace compartido (aviso verde).
+  const importedState = location.state as { imported?: string; missing?: string[] } | null;
+  const importedName = importedState?.imported;
+  const importedMissing = importedState?.missing ?? [];
+
+  function handleShareCodeChange(routineId: number, code: string | null) {
+    setRoutines((prev) => prev.map((r) => (r.id === routineId ? { ...r, shareCode: code } : r)));
+  }
+
+  // Acepta el código solo o el enlace completo pegado.
+  function handleOpenCode() {
+    const raw = codeInput.trim();
+    const code = (raw.split("/").filter(Boolean).pop() ?? "").toUpperCase();
+    if (code) navigate(`/rutinas/compartida/${encodeURIComponent(code)}`);
+  }
 
   useEffect(() => {
     setIsLoading(true);
@@ -44,6 +63,15 @@ export default function Rutinas() {
       await start(routineId);
       navigate("/entrenar");
     } catch (err) {
+      // 409 = ya hay un entrenamiento abierto en el servidor (aunque este
+      // dispositivo no lo supiera): lo cargamos y lo continuamos.
+      if (err instanceof ApiRequestError && err.status === 409) {
+        await loadActive();
+        if (useWorkoutStore.getState().activeWorkout) {
+          navigate("/entrenar");
+          return;
+        }
+      }
       setActionError(
         err instanceof ApiRequestError ? err.message : "No se pudo iniciar el entrenamiento"
       );
@@ -88,6 +116,47 @@ export default function Rutinas() {
         + Nueva rutina
       </Link>
 
+      <Link
+        to="/rutinas/plantillas"
+        className="block w-full text-center border border-blue-200 text-blue-700 text-sm font-medium py-2.5 rounded-lg hover:bg-blue-50 transition mb-4 -mt-2"
+      >
+        Usar una plantilla (Push/Pull/Legs, Torso/Pierna...)
+      </Link>
+
+      {importedName && (
+        <p className="text-sm text-green-700 bg-green-50 rounded-lg p-3 mb-3">
+          ✓ {importedName.includes(",") ? `Se guardaron: ${importedName}.` : `"${importedName}" se guardó en tus rutinas.`}
+          {importedMissing.length > 0 && (
+            <span className="block text-amber-700 mt-1">
+              Se omitieron ejercicios que no están en tu lista: {importedMissing.join(", ")}.
+            </span>
+          )}
+        </p>
+      )}
+
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          handleOpenCode();
+        }}
+        className="flex gap-2 mb-4"
+      >
+        <input
+          value={codeInput}
+          onChange={(e) => setCodeInput(e.target.value)}
+          placeholder="¿Te pasaron un código o enlace?"
+          autoCapitalize="characters"
+          className="flex-1 min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm"
+        />
+        <button
+          type="submit"
+          disabled={!codeInput.trim()}
+          className="shrink-0 bg-slate-100 text-slate-700 text-sm font-medium px-3 rounded-lg hover:bg-slate-200 disabled:opacity-50"
+        >
+          Abrir
+        </button>
+      </form>
+
       {isLoading && <p className="text-sm text-slate-500">Cargando...</p>}
 
       {!isLoading && loadError && (
@@ -119,9 +188,16 @@ export default function Rutinas() {
                 {r.description && <p className="text-sm text-slate-500">{r.description}</p>}
                 <p className="text-xs text-slate-400 mt-1">
                   {r.exercises.length} ejercicio{r.exercises.length !== 1 ? "s" : ""}
+                  {r.shareCode && <span className="ml-2 text-blue-500">· Compartida</span>}
                 </p>
               </div>
               <div className="flex items-center gap-2 shrink-0 ml-2">
+                <button
+                  onClick={() => setSharing(r)}
+                  className="text-xs font-medium text-blue-600 hover:text-blue-800"
+                >
+                  Compartir
+                </button>
                 <Link
                   to={`/rutinas/${r.id}/editar`}
                   className="text-xs font-medium text-slate-500 hover:text-blue-600"
@@ -148,6 +224,13 @@ export default function Rutinas() {
           </li>
         ))}
       </ul>
+      {sharing && (
+        <ShareRoutineModal
+          routine={sharing}
+          onClose={() => setSharing(null)}
+          onShareCodeChange={handleShareCodeChange}
+        />
+      )}
     </div>
   );
 }

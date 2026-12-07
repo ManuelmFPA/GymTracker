@@ -4,6 +4,7 @@ import {
   ClipboardList,
   Dumbbell,
   LineChart,
+  PersonStanding,
   User,
 } from "lucide-react";
 
@@ -11,6 +12,7 @@ const TABS = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
   { to: "/rutinas", label: "Rutinas", icon: ClipboardList, end: false },
   { to: "/entrenar", label: "Entrenar", icon: Dumbbell, end: false },
+  { to: "/fisico", label: "Físico", icon: PersonStanding, end: false },
   { to: "/progreso", label: "Progreso", icon: LineChart, end: false },
   { to: "/perfil", label: "Perfil", icon: User, end: false },
 ] as const;

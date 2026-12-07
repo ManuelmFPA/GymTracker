@@ -8,5 +8,6 @@ public record RoutineResponse(
         String name,
         String description,
         LocalDateTime createdAt,
-        List<RoutineExerciseResponse> exercises
+        List<RoutineExerciseResponse> exercises,
+        String shareCode
 ) {}

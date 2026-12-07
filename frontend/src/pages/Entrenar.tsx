@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 import { useWorkoutStore } from "../store/workoutStore";
 import { useOfflineQueue } from "../hooks/useOfflineQueue";
 import { SetTracker } from "../components/SetTracker";
-import { RestTimer } from "../components/RestTimer";
 import { PrToast } from "../components/PrToast";
 
 export default function Entrenar() {
@@ -11,27 +10,33 @@ export default function Entrenar() {
     activeWorkout,
     isLoading,
     error,
-    lastCompletedRestSeconds,
     newPr,
     loadActive,
     completeSet,
+    uncompleteSet,
     finish,
     cancel,
-    clearRestTimer,
     clearNewPr,
   } = useWorkoutStore();
   const { pendingCount } = useOfflineQueue();
   const navigate = useNavigate();
 
+  // Siempre pedimos el estado real al servidor al abrir la pantalla; mientras
+  // llega se muestra la copia local (y las series pendientes se conservan).
   useEffect(() => {
-    if (!activeWorkout) loadActive();
+    loadActive();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function handleFinish() {
     if (!confirm("¿Finalizar el entrenamiento?")) return;
-    await finish();
-    navigate("/");
+    try {
+      await finish();
+      navigate("/");
+    } catch {
+      // El error ya se muestra en pantalla (store.error); nos quedamos aquí.
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   }
 
   async function handleCancel() {
@@ -74,7 +79,9 @@ export default function Entrenar() {
         </button>
       </div>
 
-      {activeWorkout.exercises
+      {error && <p className="text-sm text-red-600">{error}</p>}
+
+      {[...activeWorkout.exercises]
         .sort((a, b) => a.exerciseOrder - b.exerciseOrder)
         .map((ex) => (
           <SetTracker
@@ -87,6 +94,9 @@ export default function Entrenar() {
                 ex.restSeconds
               )
             }
+            onUncompleteSet={(setNumber, weight, reps, setType) =>
+              uncompleteSet(ex.id, { setNumber, weight, repetitions: reps, setType })
+            }
           />
         ))}
 
@@ -98,9 +108,6 @@ export default function Entrenar() {
         Finalizar entrenamiento
       </button>
 
-      {lastCompletedRestSeconds != null && lastCompletedRestSeconds > 0 && (
-        <RestTimer seconds={lastCompletedRestSeconds} onDone={clearRestTimer} />
-      )}
 
       {newPr && <PrToast message={newPr} onDismiss={clearNewPr} />}
     </div>

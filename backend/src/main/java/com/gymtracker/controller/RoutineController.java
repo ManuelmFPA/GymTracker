@@ -1,7 +1,6 @@
 package com.gymtracker.controller;
 
-import com.gymtracker.dto.routine.RoutineRequest;
-import com.gymtracker.dto.routine.RoutineResponse;
+import com.gymtracker.dto.routine.*;
 import com.gymtracker.service.RoutineService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -42,6 +41,29 @@ public class RoutineController {
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         routineService.delete(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{id}/share")
+    public ShareCodeResponse share(@PathVariable Long id) {
+        return routineService.share(id);
+    }
+
+    @DeleteMapping("/{id}/share")
+    public ResponseEntity<Void> unshare(@PathVariable Long id) {
+        routineService.unshare(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    // Vista previa de una rutina compartida (cualquier usuario con sesión).
+    @GetMapping("/shared/{code}")
+    public SharedRoutineResponse getShared(@PathVariable String code) {
+        return routineService.getShared(code);
+    }
+
+    // Guarda una copia de la rutina compartida en las rutinas del usuario actual.
+    @PostMapping("/shared/{code}/import")
+    public ResponseEntity<RoutineResponse> importShared(@PathVariable String code) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(routineService.importShared(code));
     }
 
     @PostMapping("/{id}/duplicate")

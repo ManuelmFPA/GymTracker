@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { SetType, WorkoutExerciseResponse } from "../types/workout";
 import { PlateCalculator } from "./PlateCalculator";
 
@@ -10,9 +10,15 @@ interface SetTrackerProps {
     reps: number | null,
     setType: SetType
   ) => void;
+  onUncompleteSet: (
+    setNumber: number,
+    weight: number | null,
+    reps: number | null,
+    setType: SetType
+  ) => void;
 }
 
-export function SetTracker({ workoutExercise, onCompleteSet }: SetTrackerProps) {
+export function SetTracker({ workoutExercise, onCompleteSet, onUncompleteSet }: SetTrackerProps) {
   const rows = Array.from({ length: workoutExercise.targetSets }, (_, i) => i + 1);
   const repsHint =
     workoutExercise.targetRepsMin && workoutExercise.targetRepsMax
@@ -27,9 +33,11 @@ export function SetTracker({ workoutExercise, onCompleteSet }: SetTrackerProps) 
         <p className="font-medium text-slate-900">{workoutExercise.exerciseName}</p>
         <p className="text-xs text-slate-400">objetivo: {repsHint} reps</p>
       </div>
-      {workoutExercise.bestSetSummary && (
-        <p className="text-xs text-slate-400 mb-3">Mejor: {workoutExercise.bestSetSummary}</p>
-      )}
+      {/* Siempre ocupa su línea: si apareciera de golpe tras guardar la primera
+          serie, empujaría las filas y el siguiente toque caería en otra serie. */}
+      <p className="text-xs text-slate-400 mb-3 min-h-[1rem]">
+        {workoutExercise.bestSetSummary ? `Mejor: ${workoutExercise.bestSetSummary}` : ""}
+      </p>
 
       <div className="grid grid-cols-[2rem_1fr_1fr_2rem_2.5rem] gap-2 items-center text-xs text-slate-400 mb-1 px-1">
         <span>#</span>
@@ -44,10 +52,13 @@ export function SetTracker({ workoutExercise, onCompleteSet }: SetTrackerProps) 
           <SetRow
             key={setNumber}
             setNumber={setNumber}
-            existing={workoutExercise.sets.find((s) => s.setNumber === setNumber)}
-            previous={workoutExercise.previousSets.find((s) => s.setNumber === setNumber)}
+            existing={(workoutExercise.sets ?? []).find((s) => s.setNumber === setNumber)}
+            previous={(workoutExercise.previousSets ?? []).find((s) => s.setNumber === setNumber)}
             onComplete={(weight, reps, setType) =>
               onCompleteSet(setNumber, weight, reps, setType)
+            }
+            onUncomplete={(weight, reps, setType) =>
+              onUncompleteSet(setNumber, weight, reps, setType)
             }
           />
         ))}
@@ -75,14 +86,39 @@ interface SetRowProps {
   existing?: WorkoutExerciseResponse["sets"][number];
   previous?: WorkoutExerciseResponse["previousSets"][number];
   onComplete: (weight: number | null, reps: number | null, setType: SetType) => void;
+  onUncomplete: (weight: number | null, reps: number | null, setType: SetType) => void;
 }
 
-function SetRow({ setNumber, existing, previous, onComplete }: SetRowProps) {
+function SetRow({ setNumber, existing, previous, onComplete, onUncomplete }: SetRowProps) {
   const isDone = existing?.status === "COMPLETED";
   const [weight, setWeight] = useState<string>(existing?.weight?.toString() ?? "");
   const [reps, setReps] = useState<string>(existing?.repetitions?.toString() ?? "");
   const [setType, setSetType] = useState<SetType>(existing?.setType ?? "NORMAL");
   const [showCalculator, setShowCalculator] = useState(false);
+
+  // Mientras la serie está guardada, los campos muestran lo que tiene el
+  // servidor; así, al desmarcarla para corregir, se parte de los datos reales.
+  useEffect(() => {
+    if (!isDone || !existing) return;
+    setWeight(existing.weight?.toString() ?? "");
+    setReps(existing.repetitions?.toString() ?? "");
+    setSetType(existing.setType ?? "NORMAL");
+  }, [isDone, existing?.weight, existing?.repetitions, existing?.setType]);
+
+  function handleCheck() {
+    // Campo vacío = "lo mismo que la vez anterior" (el número gris que se ve).
+    // Antes se guardaba vacío aunque en pantalla pareciera registrado.
+    const w = weight ? Number(weight) : previous?.weight ?? null;
+    const r = reps ? Number(reps) : previous?.repetitions ?? null;
+    if (!isDone) {
+      if (!weight && w != null) setWeight(String(w));
+      if (!reps && r != null) setReps(String(r));
+    }
+    // Tocar el ✓ de una serie ya marcada la desmarca para poder editarla;
+    // se vuelve a guardar tocándolo otra vez.
+    if (isDone) onUncomplete(w, r, setType);
+    else onComplete(w, r, setType);
+  }
 
   const placeholderWeight = previous?.weight != null ? String(previous.weight) : "0";
   const placeholderReps = previous?.repetitions != null ? String(previous.repetitions) : "0";
@@ -94,8 +130,9 @@ function SetRow({ setNumber, existing, previous, onComplete }: SetRowProps) {
     setSetType(TYPE_ORDER[(idx + 1) % TYPE_ORDER.length]);
   }
 
-  const typeStyle = TYPE_LABELS[isDone && existing ? existing.setType : setType];
-  const displayType = isDone && existing ? existing.setType : setType;
+  const displayType: SetType =
+    (isDone && existing ? existing.setType : setType) ?? "NORMAL";
+  const typeStyle = TYPE_LABELS[displayType] ?? TYPE_LABELS.NORMAL;
 
   return (
     <div
@@ -143,17 +180,18 @@ function SetRow({ setNumber, existing, previous, onComplete }: SetRowProps) {
         🏋️
       </button>
       <button
-        disabled={isDone}
-        onClick={() =>
-          onComplete(weight ? Number(weight) : null, reps ? Number(reps) : null, setType)
-        }
+        onClick={handleCheck}
         className={`h-8 w-8 rounded-full flex items-center justify-center text-sm font-bold transition ${
           isDone
             ? "bg-green-500 text-white"
             : "bg-slate-100 text-slate-400 hover:bg-blue-100 hover:text-blue-600"
         }`}
-        aria-label={isDone ? "Serie completada" : "Completar serie"}
-        title={existing?.isPersonalRecord ? `Récord: ${existing.prType}` : undefined}
+        aria-label={isDone ? "Desmarcar serie para editarla" : "Completar serie"}
+        title={
+          isDone
+            ? `${existing?.isPersonalRecord ? `Récord: ${existing.prType}. ` : ""}Toca para editar`
+            : undefined
+        }
       >
         {isDone && existing?.isPersonalRecord ? "🏆" : "✓"}
       </button>

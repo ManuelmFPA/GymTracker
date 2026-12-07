@@ -1,20 +1,13 @@
 import { type FormEvent, useEffect, useMemo, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { routinesApi } from "../api/routines";
 import { exercisesApi } from "../api/exercises";
 import type { ExerciseRequest, ExerciseResponse } from "../types/exercise";
 import type { RoutineExerciseRequest } from "../types/routine";
 import { ApiRequestError } from "../types/common";
+import { resolveTemplate, type RoutineTemplate } from "../data/routineTemplates";
+import { MUSCLE_GROUPS } from "../data/muscleGroups";
 
-const MUSCLE_GROUPS = [
-  "Pecho",
-  "Espalda",
-  "Hombros",
-  "Bíceps",
-  "Tríceps",
-  "Piernas",
-  "Core",
-] as const;
 
 interface DraftExercise extends RoutineExerciseRequest {
   // Solo para mostrar el nombre en la lista mientras se arma la rutina;
@@ -35,6 +28,13 @@ export default function NuevaRutina() {
   const { id } = useParams<{ id: string }>();
   const isEditMode = id !== undefined;
   const routineId = isEditMode ? Number(id) : null;
+  const location = useLocation();
+  // Plantilla elegida en /rutinas/plantillas ("Personalizar"): precarga el editor.
+  const template = isEditMode
+    ? null
+    : ((location.state as { template?: RoutineTemplate } | null)?.template ?? null);
+  const [templateMissing, setTemplateMissing] = useState<string[]>([]);
+  const [templateApplied, setTemplateApplied] = useState(false);
 
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -42,6 +42,8 @@ export default function NuevaRutina() {
 
   const [allExercises, setAllExercises] = useState<ExerciseResponse[]>([]);
   const [query, setQuery] = useState("");
+  // null = todos los grupos musculares
+  const [muscleFilter, setMuscleFilter] = useState<string | null>(null);
   const [loadingExercises, setLoadingExercises] = useState(true);
   const [loadingRoutine, setLoadingRoutine] = useState(isEditMode);
 
@@ -78,6 +80,17 @@ export default function NuevaRutina() {
       .finally(() => setLoadingRoutine(false));
   }, [routineId]);
 
+  // Cuando ya tenemos el catálogo, traducimos la plantilla (nombres → ids).
+  useEffect(() => {
+    if (!template || templateApplied || allExercises.length === 0) return;
+    const resolved = resolveTemplate(template, allExercises);
+    setName(template.name);
+    setDescription(template.description);
+    setDraftExercises(resolved.exercises);
+    setTemplateMissing(resolved.missing);
+    setTemplateApplied(true);
+  }, [template, templateApplied, allExercises]);
+
   function loadExercises() {
     setLoadingExercises(true);
     exercisesApi
@@ -87,13 +100,34 @@ export default function NuevaRutina() {
       .finally(() => setLoadingExercises(false));
   }
 
-  const filteredExercises = useMemo(() => {
+  // Ejercicios que aún no están en la rutina y coinciden con la búsqueda por nombre.
+  const searchMatches = useMemo(() => {
     const alreadyAdded = new Set(draftExercises.map((d) => d.exerciseId));
     const q = normalize(query.trim());
     return allExercises.filter(
       (ex) => !alreadyAdded.has(ex.id) && (q === "" || normalize(ex.name).includes(q))
     );
   }, [allExercises, draftExercises, query]);
+
+  const filteredExercises = useMemo(
+    () =>
+      muscleFilter === null
+        ? searchMatches
+        : searchMatches.filter((ex) => ex.muscleGroup === muscleFilter),
+    [searchMatches, muscleFilter]
+  );
+
+  // Botones de filtro: los grupos conocidos en su orden habitual, más cualquier
+  // otro que aparezca en ejercicios personalizados. El número es cuántos quedan
+  // disponibles para agregar (respetando la búsqueda).
+  const muscleChips = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const ex of searchMatches) counts.set(ex.muscleGroup, (counts.get(ex.muscleGroup) ?? 0) + 1);
+    const extra = [...new Set(allExercises.map((ex) => ex.muscleGroup))]
+      .filter((g) => !(MUSCLE_GROUPS as readonly string[]).includes(g))
+      .sort();
+    return [...MUSCLE_GROUPS, ...extra].map((g) => ({ group: g, count: counts.get(g) ?? 0 }));
+  }, [searchMatches, allExercises]);
 
   function addExercise(ex: ExerciseResponse) {
     setDraftExercises((prev) => [
@@ -192,6 +226,17 @@ export default function NuevaRutina() {
       <h1 className="text-xl font-semibold text-slate-900 mb-4">
         {isEditMode ? "Editar rutina" : "Nueva rutina"}
       </h1>
+
+      {template && (
+        <p className="text-sm text-blue-700 bg-blue-50 rounded-lg p-3 mb-4">
+          Plantilla "{template.name}" cargada: cambia lo que quieras y guarda.
+          {templateMissing.length > 0 && (
+            <span className="block text-amber-700 mt-1">
+              No se encontraron en tu lista: {templateMissing.join(", ")}.
+            </span>
+          )}
+        </p>
+      )}
 
       <form onSubmit={handleSubmit} className="space-y-5">
         <div className="bg-white rounded-lg shadow p-4 space-y-3">
@@ -323,6 +368,42 @@ export default function NuevaRutina() {
             className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm mb-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
 
+          {/* Filtro por grupo muscular: un toque en vez de escribir. Se mantiene
+              al agregar, para ir sumando varios ejercicios del mismo grupo. */}
+          <div
+            role="group"
+            aria-label="Filtrar por grupo muscular"
+            className="flex gap-1.5 overflow-x-auto pb-2 mb-1 -mx-1 px-1"
+          >
+            {[{ group: null as string | null, count: searchMatches.length }, ...muscleChips].map(
+              ({ group, count }) => {
+                const active = muscleFilter === group;
+                return (
+                  <button
+                    key={group ?? "todos"}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={(e) => {
+                      setMuscleFilter(active && group !== null ? null : group);
+                      // En el celular la fila se desliza: centra el botón tocado.
+                      e.currentTarget.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+                    }}
+                    className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium border transition ${
+                      active
+                        ? "bg-blue-600 border-blue-600 text-white"
+                        : count === 0
+                          ? "bg-white border-slate-200 text-slate-300"
+                          : "bg-white border-slate-300 text-slate-700 hover:border-blue-400"
+                    }`}
+                  >
+                    {group ?? "Todos"}
+                    <span className={`ml-1 ${active ? "text-blue-100" : "text-slate-400"}`}>{count}</span>
+                  </button>
+                );
+              }
+            )}
+          </div>
+
           {loadingExercises && <p className="text-sm text-slate-500">Cargando ejercicios...</p>}
 
           <ul className="space-y-1.5 max-h-72 overflow-y-auto">
@@ -345,7 +426,20 @@ export default function NuevaRutina() {
               </li>
             ))}
             {!loadingExercises && filteredExercises.length === 0 && (
-              <p className="text-sm text-slate-500">No hay ejercicios que coincidan.</p>
+              <p className="text-sm text-slate-500">
+                {muscleFilter
+                  ? `No quedan ejercicios de ${muscleFilter}${query.trim() ? " con esa búsqueda" : ""}.`
+                  : "No hay ejercicios que coincidan."}
+                {muscleFilter && (
+                  <button
+                    type="button"
+                    onClick={() => setMuscleFilter(null)}
+                    className="ml-1 text-blue-600 hover:underline"
+                  >
+                    Ver todos
+                  </button>
+                )}
+              </p>
             )}
           </ul>
         </div>

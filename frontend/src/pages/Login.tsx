@@ -81,7 +81,7 @@ export default function Login() {
 
         <p className="text-sm text-slate-500 mt-4 text-center">
           ¿No tienes cuenta?{" "}
-          <Link to="/register" className="text-blue-600 font-medium hover:underline">
+          <Link to="/register" state={location.state} className="text-blue-600 font-medium hover:underline">
             Regístrate
           </Link>
         </p>

@@ -1,16 +1,8 @@
 import { useEffect, useState } from "react";
 import { exercisesApi } from "../api/exercises";
 import type { ExerciseResponse } from "../types/exercise";
+import { MUSCLE_GROUPS } from "../data/muscleGroups";
 
-const MUSCLE_GROUPS = [
-  "Pecho",
-  "Espalda",
-  "Hombros",
-  "Bíceps",
-  "Tríceps",
-  "Piernas",
-  "Core",
-] as const;
 
 export default function Exercises() {
   const [exercises, setExercises] = useState<ExerciseResponse[]>([]);
@@ -79,8 +71,9 @@ export default function Exercises() {
               {ex.muscleGroup}
               {ex.equipment ? ` · ${ex.equipment}` : ""}
             </p>
-            {ex.description && (
-              <p className="text-sm text-slate-500 mt-1">{ex.description}</p>
+            {/* Los ejercicios de V5 traen instrucciones en vez de descripción. */}
+            {(ex.description || ex.instructions) && (
+              <p className="text-sm text-slate-500 mt-1">{ex.description || ex.instructions}</p>
             )}
           </li>
         ))}

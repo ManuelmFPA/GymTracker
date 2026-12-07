@@ -30,6 +30,10 @@ public class WorkoutRoutine {
     @Column(columnDefinition = "TEXT")
     private String description;
 
+    // Código para compartir (null = no compartida). Ver RoutineService.share().
+    @Column(name = "share_code", length = 12, unique = true)
+    private String shareCode;
+
     @OneToMany(mappedBy = "routine", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("exerciseOrder ASC")
     @Builder.Default

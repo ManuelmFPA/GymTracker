@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { authApi } from "../api/auth";
 import { tokenStorage } from "../api/client";
+import { useWorkoutStore } from "./workoutStore";
 import { ApiRequestError } from "../types/common";
 import type { LoginRequest, RegisterRequest } from "../types/auth";
 
@@ -34,6 +35,7 @@ export const useAuthStore = create<AuthState>()(
         set({ isLoading: true, error: null });
         try {
           const res = await authApi.login(data);
+          useWorkoutStore.getState().reset();
           set({
             user: { userId: res.userId, name: res.name, email: res.email },
             isAuthenticated: true,
@@ -51,6 +53,7 @@ export const useAuthStore = create<AuthState>()(
         set({ isLoading: true, error: null });
         try {
           const res = await authApi.register(data);
+          useWorkoutStore.getState().reset();
           set({
             user: { userId: res.userId, name: res.name, email: res.email },
             isAuthenticated: true,
@@ -66,6 +69,7 @@ export const useAuthStore = create<AuthState>()(
 
       logout: () => {
         authApi.logout();
+        useWorkoutStore.getState().reset();
         set({ user: null, isAuthenticated: false, error: null });
       },
 

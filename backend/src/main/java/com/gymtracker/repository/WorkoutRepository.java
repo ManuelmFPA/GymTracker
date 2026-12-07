@@ -16,6 +16,10 @@ public interface WorkoutRepository extends JpaRepository<Workout, Long> {
 
     Optional<Workout> findFirstByUserIdAndStatusOrderByStartTimeDesc(Long userId, WorkoutStatus status);
 
+    Optional<Workout> findFirstByUserIdAndStatusInOrderByStartTimeDesc(Long userId, java.util.Collection<WorkoutStatus> statuses);
+
+    boolean existsByUserIdAndStatusIn(Long userId, java.util.Collection<WorkoutStatus> statuses);
+
     @Query("""
             SELECT w FROM Workout w
             WHERE w.user.id = :userId AND w.status = 'COMPLETED'

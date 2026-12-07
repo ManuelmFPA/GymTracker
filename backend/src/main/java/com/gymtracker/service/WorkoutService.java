@@ -6,6 +6,7 @@ import com.gymtracker.entity.enums.SetStatus;
 import com.gymtracker.entity.enums.SetType;
 import com.gymtracker.entity.enums.WorkoutStatus;
 import com.gymtracker.exception.BadRequestException;
+import com.gymtracker.exception.ConflictException;
 import com.gymtracker.exception.ForbiddenException;
 import com.gymtracker.exception.ResourceNotFoundException;
 import com.gymtracker.repository.*;
@@ -32,6 +33,14 @@ public class WorkoutService {
     @Transactional
     public WorkoutResponse start(StartWorkoutRequest request) {
         User user = currentUserService.getCurrentUser();
+
+        // Solo un entrenamiento abierto a la vez: antes se podía iniciar otro
+        // encima y el anterior quedaba "en curso" para siempre.
+        if (workoutRepository.existsByUserIdAndStatusIn(
+                user.getId(), List.of(WorkoutStatus.IN_PROGRESS, WorkoutStatus.PAUSED))) {
+            throw new ConflictException(
+                    "Ya tienes un entrenamiento en curso. Termínalo o cancélalo antes de empezar otro.");
+        }
 
         Workout workout = Workout.builder()
                 .user(user)
@@ -73,7 +82,9 @@ public class WorkoutService {
     public WorkoutResponse getActive() {
         Long userId = currentUserService.getCurrentUserId();
         Workout workout = workoutRepository
-                .findFirstByUserIdAndStatusOrderByStartTimeDesc(userId, WorkoutStatus.IN_PROGRESS)
+                // Incluye pausados: si no, uno pausado bloquearía iniciar otro sin poder verse.
+                .findFirstByUserIdAndStatusInOrderByStartTimeDesc(
+                        userId, List.of(WorkoutStatus.IN_PROGRESS, WorkoutStatus.PAUSED))
                 .orElseThrow(() -> new ResourceNotFoundException("No hay entrenamiento activo"));
         return toResponse(workout);
     }
@@ -146,6 +157,13 @@ public class WorkoutService {
         if (Boolean.TRUE.equals(request.completed())) {
             set.setStatus(SetStatus.COMPLETED);
             set.setCompletedAt(LocalDateTime.now());
+        } else if (Boolean.FALSE.equals(request.completed())) {
+            // Desmarcar para corregir: la serie deja de contar (volumen, PRs)
+            // pero conserva el peso y las reps para editarlos.
+            set.setStatus(SetStatus.PENDING);
+            set.setCompletedAt(null);
+        } else if (set.getStatus() == null) {
+            set.setStatus(SetStatus.PENDING);
         }
 
         return toResponse(workoutRepository.save(workout));
@@ -214,9 +232,10 @@ public class WorkoutService {
         List<WorkoutExerciseResponse> exercises = workout.getExercises().stream()
                 .sorted(Comparator.comparing(WorkoutExercise::getExerciseOrder))
                 .map(we -> {
-                    java.util.Map<Long, String> prTypeBySetId = computePrTypes(
-                            setRepository.findAllCompletedForExercise(
-                                    workout.getUser().getId(), we.getExercise().getId()));
+                    // Una sola consulta del historial por ejercicio (antes eran dos).
+                    List<Set> history = setRepository.findAllCompletedForExercise(
+                            workout.getUser().getId(), we.getExercise().getId());
+                    java.util.Map<Long, String> prTypeBySetId = computePrTypes(history);
 
                     List<SetResponse> sets = we.getSets().stream()
                             .sorted(Comparator.comparing(Set::getSetNumber))
@@ -231,8 +250,7 @@ public class WorkoutService {
                                     .map(s -> toSetResponse(s, prTypeBySetId)).toList())
                             .orElse(List.of());
 
-                    String best = setRepository.findAllCompletedForExercise(workout.getUser().getId(), we.getExercise().getId())
-                            .stream().filter(s -> s.getWeight() != null && s.getSetType() != SetType.WARMUP)
+                    String best = history.stream().filter(s -> s.getWeight() != null && s.getSetType() != SetType.WARMUP)
                             .max(Comparator.comparingDouble(Set::getWeight))
                             .map(s -> s.getWeight() + " kg x " + s.getRepetitions())
                             .orElse(null);
