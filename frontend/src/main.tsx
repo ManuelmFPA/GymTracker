@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom'
 import App from './App'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { PwaUpdater } from './components/PwaUpdater'
+import { ServerWakeBanner } from './components/ServerWakeBanner'
 import './index.css'
 import { initInstallPrompt } from './utils/installPrompt'
 
@@ -15,6 +16,7 @@ createRoot(document.getElementById('root')!).render(
       <BrowserRouter>
         <App />
         <PwaUpdater />
+        <ServerWakeBanner />
       </BrowserRouter>
     </ErrorBoundary>
   </React.StrictMode>

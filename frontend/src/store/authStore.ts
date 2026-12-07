@@ -4,6 +4,9 @@ import { authApi } from "../api/auth";
 import { tokenStorage } from "../api/client";
 import { useWorkoutStore } from "./workoutStore";
 import { ApiRequestError } from "../types/common";
+import { isTokenExpired } from "../utils/jwt";
+
+export const SESSION_EXPIRED_FLAG = "gym-tracker:session-expired";
 import type { LoginRequest, RegisterRequest } from "../types/auth";
 
 interface AuthUser {
@@ -82,8 +85,13 @@ export const useAuthStore = create<AuthState>()(
       partialize: (state) => ({ user: state.user, isAuthenticated: state.isAuthenticated }),
       // Si no hay un JWT real guardado (expiró, se borró, etc.) no confiamos
       // en el "isAuthenticated" persistido: forzamos logout al rehidratar.
+      // Tampoco si el JWT ya venció: así al abrir la app se pide iniciar sesión
+      // de una vez, en lugar de mostrarla "adentro" sin que nada funcione.
       onRehydrateStorage: () => (state) => {
-        if (state && !tokenStorage.get()) {
+        if (state && isTokenExpired(tokenStorage.get())) {
+          // Había una sesión y venció: Login muestra "Tu sesión expiró".
+          if (tokenStorage.get()) sessionStorage.setItem(SESSION_EXPIRED_FLAG, "1");
+          tokenStorage.clear();
           state.user = null;
           state.isAuthenticated = false;
         }

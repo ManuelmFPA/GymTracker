@@ -1,7 +1,8 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { ApiRequestError } from "../types/common";
+import { SESSION_EXPIRED_FLAG } from "../store/authStore";
 
 export default function Login() {
   const { login, isLoading } = useAuth();
@@ -13,6 +14,14 @@ export default function Login() {
   const [formError, setFormError] = useState<string | null>(null);
 
   const from = (location.state as { from?: Location })?.from?.pathname ?? "/";
+  // La sesión venció: por redirección (state o ?sesion=expirada) o al abrir la app.
+  const [sessionExpired] = useState(
+    () =>
+      !!(location.state as { expired?: boolean })?.expired ||
+      new URLSearchParams(location.search).get("sesion") === "expirada" ||
+      sessionStorage.getItem(SESSION_EXPIRED_FLAG) === "1"
+  );
+  useEffect(() => sessionStorage.removeItem(SESSION_EXPIRED_FLAG), []);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -32,6 +41,12 @@ export default function Login() {
       <div className="w-full max-w-sm bg-white rounded-lg shadow p-6">
         <h1 className="text-xl font-semibold text-slate-900 mb-1">Iniciar sesión</h1>
         <p className="text-sm text-slate-500 mb-6">Entra a tu cuenta de Gym Tracker</p>
+
+        {sessionExpired && (
+          <p className="mb-4 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">
+            Tu sesión expiró. Vuelve a entrar para seguir.
+          </p>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
