@@ -89,7 +89,7 @@ interface WorkoutState {
     restSeconds: number | null
   ) => void;
   uncompleteSet: (workoutExerciseId: number, data: SetRequest) => void;
-  finish: (data?: FinishWorkoutRequest) => Promise<void>;
+  finish: (data?: FinishWorkoutRequest) => Promise<WorkoutResponse | null>;
   cancel: () => Promise<void>;
   startRest: (seconds: number) => void;
   adjustRest: (deltaSeconds: number) => void;
@@ -173,7 +173,7 @@ export const useWorkoutStore = create<WorkoutState>()(
 
       finish: async (data) => {
         const current = get().activeWorkout;
-        if (!current) return;
+        if (!current) return null;
         set({ isLoading: true, error: null });
         // Nunca cerrar el entrenamiento con series sin guardar: se perderían.
         const synced = await offlineQueue.drain(current.id);
@@ -184,8 +184,9 @@ export const useWorkoutStore = create<WorkoutState>()(
           throw new Error(message);
         }
         try {
-          await workoutsApi.finish(current.id, data);
+          const finished = await workoutsApi.finish(current.id, data);
           set({ activeWorkout: null, isLoading: false, restEndsAt: null, restDuration: null });
+          return finished ?? current;
         } catch (err) {
           const message =
             err instanceof ApiRequestError ? err.message : "No se pudo finalizar el entrenamiento";

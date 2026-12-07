@@ -1,4 +1,5 @@
-import { type FormEvent, useEffect, useMemo, useState } from "react";
+import { type FormEvent, type PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from "react";
+import { GripVertical } from "lucide-react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { routinesApi } from "../api/routines";
 import { exercisesApi } from "../api/exercises";
@@ -162,6 +163,77 @@ export default function NuevaRutina() {
     });
   }
 
+  // Arrastrar para reordenar (dedo o ratón) desde el asa de cada ejercicio.
+  const listRef = useRef<HTMLUListElement>(null);
+  // La posición vive en un ref (se lee al instante en cada evento) y se copia al estado para dibujar.
+  const dragStart = useRef<{ y: number; rects: DOMRect[] } | null>(null);
+  const dragRef = useRef<{ from: number; over: number; dy: number } | null>(null);
+  const [drag, setDrag] = useState<{ from: number; over: number; dy: number } | null>(null);
+
+  function onDragStart(e: ReactPointerEvent<HTMLElement>, index: number) {
+    if (!listRef.current) return;
+    e.preventDefault();
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId); // sigue recibiendo el movimiento aunque el dedo salga del asa
+    } catch {
+      // algunos navegadores no lo permiten: igual funciona mientras el dedo esté sobre el asa
+    }
+    const rects = Array.from(listRef.current.children, (el) => el.getBoundingClientRect());
+    dragStart.current = { y: e.clientY, rects };
+    dragRef.current = { from: index, over: index, dy: 0 };
+    setDrag(dragRef.current);
+  }
+
+  function onDragMove(e: ReactPointerEvent<HTMLElement>) {
+    const start = dragStart.current;
+    const current = dragRef.current;
+    if (!current || !start) return;
+    const dy = e.clientY - start.y;
+    const r = start.rects[current.from];
+    const center = r.top + r.height / 2 + dy;
+    let over = 0;
+    start.rects.forEach((rect, i) => {
+      if (i !== current.from && rect.top + rect.height / 2 < center) over++;
+    });
+    dragRef.current = { from: current.from, over, dy };
+    setDrag(dragRef.current);
+  }
+
+  function onDragEnd(e: ReactPointerEvent<HTMLElement>) {
+    onDragMove(e); // por si el último movimiento no llegó antes de soltar
+    const current = dragRef.current;
+    if (current && current.from !== current.over) {
+      const { from, over } = current;
+      setDraftExercises((prev) => {
+        const next = [...prev];
+        const [moved] = next.splice(from, 1);
+        next.splice(over, 0, moved);
+        return next.map((d, i) => ({ ...d, exerciseOrder: i }));
+      });
+    }
+    dragStart.current = null;
+    dragRef.current = null;
+    setDrag(null);
+  }
+
+  /** Desplazamiento visual de cada tarjeta mientras se arrastra. */
+  function dragStyle(index: number): React.CSSProperties | undefined {
+    const start = dragStart.current;
+    if (!drag || !start) return undefined;
+    if (index === drag.from) {
+      return { transform: `translateY(${drag.dy}px)`, zIndex: 10, position: "relative" };
+    }
+    const gap = 8; // space-y-2
+    const shift = start.rects[drag.from].height + gap;
+    if (drag.from < drag.over && index > drag.from && index <= drag.over) {
+      return { transform: `translateY(${-shift}px)`, transition: "transform 150ms" };
+    }
+    if (drag.from > drag.over && index >= drag.over && index < drag.from) {
+      return { transform: `translateY(${shift}px)`, transition: "transform 150ms" };
+    }
+    return { transition: "transform 150ms" };
+  }
+
   function updateExercise(exerciseId: number, patch: Partial<DraftExercise>) {
     setDraftExercises((prev) =>
       prev.map((d) => (d.exerciseId === exerciseId ? { ...d, ...patch } : d))
@@ -272,13 +344,30 @@ export default function NuevaRutina() {
             <h2 className="text-sm font-semibold text-slate-700 mb-2">
               Ejercicios en la rutina ({draftExercises.length})
             </h2>
-            <ul className="space-y-2">
+            <ul ref={listRef} className="space-y-2">
               {draftExercises.map((d, index) => (
-                <li key={d.exerciseId} className="bg-white rounded-lg shadow p-3">
+                <li
+                  key={d.exerciseId}
+                  style={dragStyle(index)}
+                  className={`bg-white rounded-lg p-3 ${drag?.from === index ? "shadow-lg ring-2 ring-blue-400" : "shadow"}`}
+                >
                   <div className="flex items-center justify-between mb-2">
-                    <p className="font-medium text-slate-900 text-sm">
-                      {index + 1}. {d.exerciseName}
-                    </p>
+                    <div className="flex items-center gap-1 min-w-0">
+                      <button
+                        type="button"
+                        onPointerDown={(e) => onDragStart(e, index)}
+                        onPointerMove={onDragMove}
+                        onPointerUp={onDragEnd}
+                        onPointerCancel={onDragEnd}
+                        className="-ml-1 p-1 text-slate-400 cursor-grab active:cursor-grabbing touch-none"
+                        aria-label={`Arrastrar ${d.exerciseName} para reordenar`}
+                      >
+                        <GripVertical size={18} />
+                      </button>
+                      <p className="font-medium text-slate-900 text-sm truncate">
+                        {index + 1}. {d.exerciseName}
+                      </p>
+                    </div>
                     <div className="flex items-center gap-1">
                       <button
                         type="button"

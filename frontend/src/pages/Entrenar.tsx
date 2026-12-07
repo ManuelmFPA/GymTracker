@@ -1,9 +1,11 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useWorkoutStore } from "../store/workoutStore";
 import { useOfflineQueue } from "../hooks/useOfflineQueue";
 import { SetTracker } from "../components/SetTracker";
 import { PrToast } from "../components/PrToast";
+import { WorkoutSummary } from "../components/WorkoutSummary";
+import type { WorkoutResponse } from "../types/workout";
 
 export default function Entrenar() {
   const {
@@ -20,6 +22,7 @@ export default function Entrenar() {
   } = useWorkoutStore();
   const { pendingCount } = useOfflineQueue();
   const navigate = useNavigate();
+  const [finished, setFinished] = useState<WorkoutResponse | null>(null);
 
   // Siempre pedimos el estado real al servidor al abrir la pantalla; mientras
   // llega se muestra la copia local (y las series pendientes se conservan).
@@ -31,8 +34,13 @@ export default function Entrenar() {
   async function handleFinish() {
     if (!confirm("¿Finalizar el entrenamiento?")) return;
     try {
-      await finish();
-      navigate("/");
+      const done = await finish();
+      if (done) {
+        setFinished(done);
+        window.scrollTo({ top: 0 });
+      } else {
+        navigate("/");
+      }
     } catch {
       // El error ya se muestra en pantalla (store.error); nos quedamos aquí.
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -43,6 +51,10 @@ export default function Entrenar() {
     if (!confirm("¿Cancelar este entrenamiento? Se perderá el progreso.")) return;
     await cancel();
     navigate("/");
+  }
+
+  if (finished) {
+    return <WorkoutSummary workout={finished} onDone={() => navigate("/")} />;
   }
 
   if (isLoading && !activeWorkout) {
