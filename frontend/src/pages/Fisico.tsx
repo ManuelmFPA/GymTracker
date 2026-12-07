@@ -1,11 +1,11 @@
-import { Component, Suspense, lazy, useMemo, useState, type ReactNode } from "react";
+import { Component, Suspense, lazy, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { ArrowDown, ArrowUp, Minus, Ruler, ShieldCheck, Sparkles, Trash2, Trophy } from "lucide-react";
+import { ArrowDown, ArrowUp, Minus, Pause, Play, Ruler, ShieldCheck, Sparkles, Trash2, Trophy } from "lucide-react";
 import { BodyMap } from "../components/BodyMap";
 import { RankBadge } from "../components/RankBadge";
 import { StrengthRanks } from "../components/StrengthRanks";
-import { useMeasurements, type ZoneEntry } from "../hooks/useMeasurements";
+import { buildZones, useMeasurements, type ZoneEntry } from "../hooks/useMeasurements";
 import { measurementsApi } from "../api/measurements";
 import { BODY_ZONES, keyLabel, suggestedGoal, zoneByCode, zoneKey, type ZoneCode } from "../data/bodyZones";
 import type { Side } from "../types/measurement";
@@ -40,6 +40,55 @@ class Fallback3D extends Component<{ fallback: ReactNode; children: ReactNode },
 }
 import { ApiRequestError } from "../types/common";
 
+/** Control para ver cómo se veía el cuerpo en cada medición. */
+function Timeline({
+  dates,
+  index,
+  playing,
+  onChange,
+  onTogglePlay,
+}: {
+  dates: string[];
+  index: number;
+  playing: boolean;
+  onChange: (i: number) => void;
+  onTogglePlay: () => void;
+}) {
+  const isToday = index === dates.length - 1;
+  return (
+    <div className="mt-3 flex items-center gap-3">
+      <button
+        type="button"
+        onClick={onTogglePlay}
+        className="shrink-0 w-9 h-9 rounded-full bg-slate-900 text-white grid place-items-center"
+        aria-label={playing ? "Pausar" : "Reproducir tu progreso"}
+      >
+        {playing ? <Pause size={16} /> : <Play size={16} className="ml-0.5" />}
+      </button>
+      <div className="flex-1 min-w-0">
+        <div className="flex justify-between text-[11px] text-slate-500 mb-0.5">
+          <span>{shortDate(dates[0])}</span>
+          <span className="font-semibold text-slate-800">
+            {isToday ? "Hoy" : `Medición del ${shortDate(dates[index])}`} · {index + 1}/{dates.length}
+          </span>
+          <span>{shortDate(dates[dates.length - 1])}</span>
+        </div>
+        <input
+          type="range"
+          min={0}
+          max={dates.length - 1}
+          step={1}
+          value={index}
+          onChange={(e) => onChange(Number(e.target.value))}
+          className="w-full accent-slate-900"
+          aria-label="Fecha de medición"
+          aria-valuetext={shortDate(dates[index])}
+        />
+      </div>
+    </div>
+  );
+}
+
 function daysSince(date: string): number {
   const d = new Date(date + "T00:00:00");
   return Math.floor((Date.now() - d.getTime()) / 86_400_000);
@@ -57,28 +106,67 @@ export default function Fisico() {
 
   const byKey = useMemo(() => new Map(zones.map((z) => [z.key, z])), [zones]);
   const current = selected ? byKey.get(zoneKey(selected.zone, selected.side)) ?? null : null;
+
+  // Línea de tiempo: el cuerpo se dibuja con las medidas hasta la fecha elegida (null = hoy).
+  const dates = useMemo(
+    () => [...new Set(measurements.filter((m) => byKey.has(zoneKey(m.zone, m.side))).map((m) => m.date))].sort(),
+    [measurements, byKey]
+  );
+  const [timeIdx, setTimeIdx] = useState<number | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const atDate = timeIdx == null ? null : dates[timeIdx] ?? null;
+  const viewZones = useMemo(
+    () => (atDate ? buildZones(measurements.filter((m) => m.date <= atDate), goals) : zones),
+    [atDate, measurements, goals, zones]
+  );
+  const viewByKey = useMemo(() => new Map(viewZones.map((z) => [z.key, z])), [viewZones]);
+  const viewCurrent = selected ? viewByKey.get(zoneKey(selected.zone, selected.side)) ?? null : null;
+
+  useEffect(() => {
+    if (!playing) return;
+    const id = window.setInterval(() => {
+      setTimeIdx((i) => {
+        const next = (i ?? -1) + 1;
+        if (next >= dates.length - 1) {
+          setPlaying(false);
+          return null; // termina en hoy
+        }
+        return next;
+      });
+    }, 900);
+    return () => window.clearInterval(id);
+  }, [playing, dates.length]);
+
+  function togglePlay() {
+    if (playing) {
+      setPlaying(false);
+      return;
+    }
+    setTimeIdx(0);
+    setPlaying(true);
+  }
   const missingGoals = BODY_ZONES.filter(
     (z) => !goals.some((g) => g.zone === z.code) && zones.some((e) => e.zone === z.code && e.points.length > 0)
   );
 
   function colorFor(zone: ZoneCode, side: Side): string {
-    const entry = byKey.get(zoneKey(zone, side));
+    const entry = viewByKey.get(zoneKey(zone, side));
     return entry?.status?.rank?.tier.color ?? UNRANKED_COLOR;
   }
 
   // En 3D (fondo oscuro) "sin meta" se ve blanco hueso para contrastar con el maniquí.
   function colorFor3d(zone: ZoneCode, side: Side): string {
-    return byKey.get(zoneKey(zone, side))?.status?.rank?.tier.color ?? "#d6dce4";
+    return viewByKey.get(zoneKey(zone, side))?.status?.rank?.tier.color ?? "#d6dce4";
   }
 
   function thicknessFor(zone: ZoneCode, side: Side): number {
-    const latest = byKey.get(zoneKey(zone, side))?.status?.latest;
+    const latest = viewByKey.get(zoneKey(zone, side))?.status?.latest;
     if (!latest) return 1;
     return Math.min(1.3, Math.max(0.8, Math.pow(latest / BASE_CM[zone], 1.5)));
   }
 
   function isApex(zone: ZoneCode, side: Side): boolean {
-    return (byKey.get(zoneKey(zone, side))?.status?.rank?.step ?? 0) >= 28;
+    return (viewByKey.get(zoneKey(zone, side))?.status?.rank?.step ?? 0) >= 28;
   }
 
   function select(zone: ZoneCode, side: Side, scrollTo: "zona-detalle" | "mapa-cuerpo" | null = "zona-detalle") {
@@ -174,21 +262,21 @@ export default function Fisico() {
                       thicknessFor={thicknessFor}
                       apexFor={isApex}
                       selected={selected}
-                      selectedLabel={current ? `${keyLabel(current.zone, current.side)} · ${current.status?.rank?.label ?? "Sin meta"}` : undefined}
+                      selectedLabel={viewCurrent ? `${keyLabel(viewCurrent.zone, viewCurrent.side)} · ${viewCurrent.status?.rank?.label ?? "Sin meta"}` : undefined}
                       onSelect={(z, sd) => select(z, sd, null)}
                       focusRequest={focusRequest}
                       focusAzimuth={selected && zoneByCode(selected.zone)?.view === "back" ? Math.PI : 0}
                     />
                   </Suspense>
                 </Fallback3D>
-                {current && (
+                {viewCurrent && (
                   <div className="absolute top-2 inset-x-2 flex items-center gap-2 rounded-xl bg-slate-950/70 backdrop-blur px-2 py-1.5 text-white">
-                    <RankBadge rank={current.status?.rank ?? null} size={34} />
+                    <RankBadge rank={viewCurrent.status?.rank ?? null} size={34} />
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold truncate">{keyLabel(current.zone, current.side)}</p>
+                      <p className="text-sm font-semibold truncate">{keyLabel(viewCurrent.zone, viewCurrent.side)}</p>
                       <p className="text-[11px] text-slate-300">
-                        {current.status
-                          ? `${current.status.rank ? `${current.status.rank.label} · ${current.status.rank.lp} PL · ` : ""}${formatCm(current.status.latest)}`
+                        {viewCurrent.status
+                          ? `${viewCurrent.status.rank ? `${viewCurrent.status.rank.label} · ${viewCurrent.status.rank.lp} PL · ` : ""}${formatCm(viewCurrent.status.latest)}`
                           : "Sin medir"}
                       </p>
                     </div>
@@ -216,6 +304,18 @@ export default function Fisico() {
                 />
                 <p className="text-center text-xs text-slate-500 mt-1">Toca un músculo para ver su rango</p>
               </>
+            )}
+            {dates.length >= 2 && (
+              <Timeline
+                dates={dates}
+                index={timeIdx ?? dates.length - 1}
+                playing={playing}
+                onChange={(i) => {
+                  setPlaying(false);
+                  setTimeIdx(i >= dates.length - 1 ? null : i);
+                }}
+                onTogglePlay={togglePlay}
+              />
             )}
             <TierLegend />
           </div>
