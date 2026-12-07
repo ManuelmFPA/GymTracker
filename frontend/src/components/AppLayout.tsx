@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import { Outlet } from "react-router-dom";
+import { PageLoader } from "./PageLoader";
 import { BottomNavigation } from "./BottomNavigation";
 import { RestTimer } from "./RestTimer";
 
@@ -8,7 +10,10 @@ export function AppLayout() {
   return (
     <div className="min-h-screen bg-slate-50">
       <main className="pb-16">
-        <Outlet />
+        {/* La barra inferior sigue visible mientras se descarga la página. */}
+        <Suspense fallback={<PageLoader />}>
+          <Outlet />
+        </Suspense>
       </main>
       {/* Global: el descanso sigue visible aunque cambies de página. */}
       <RestTimer />
