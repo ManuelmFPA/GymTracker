@@ -2,6 +2,7 @@ package com.gymtracker.dto.friend;
 
 import com.gymtracker.dto.measurement.GoalResponse;
 import com.gymtracker.dto.measurement.MeasurementResponse;
+import com.gymtracker.dto.strength.StrengthResponse;
 
 import java.util.List;
 
@@ -15,5 +16,6 @@ public record LeaderboardEntry(
         boolean me,
         List<MeasurementResponse> measurements,
         List<GoalResponse> goals,
-        long workoutsLast30Days
+        long workoutsLast30Days,
+        StrengthResponse strength
 ) {}

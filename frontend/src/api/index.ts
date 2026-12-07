@@ -7,3 +7,4 @@ export { workoutsApi } from "./workouts";
 export { progressApi } from "./progress";
 export { measurementsApi } from "./measurements";
 export { friendsApi } from "./friends";
+export { strengthApi } from "./strength";

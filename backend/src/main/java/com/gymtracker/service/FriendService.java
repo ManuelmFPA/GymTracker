@@ -44,6 +44,7 @@ public class FriendService {
     private final BodyMeasurementRepository measurementRepository;
     private final MeasurementGoalRepository goalRepository;
     private final WorkoutRepository workoutRepository;
+    private final StrengthService strengthService;
     private final CurrentUserService currentUserService;
 
     @Transactional
@@ -95,12 +96,12 @@ public class FriendService {
 
     public List<LeaderboardEntry> getLeaderboard() {
         Long myId = currentUserService.getCurrentUserId();
-        Map<Long, String> names = new LinkedHashMap<>();
-        userRepository.findById(myId).ifPresent(u -> names.put(u.getId(), u.getName()));
+        Map<Long, User> users = new LinkedHashMap<>();
+        userRepository.findById(myId).ifPresent(u -> users.put(u.getId(), u));
         for (Friendship f : friendshipRepository.findWithFriendByUserId(myId)) {
-            names.put(f.getFriend().getId(), f.getFriend().getName());
+            users.put(f.getFriend().getId(), f.getFriend());
         }
-        List<Long> ids = new ArrayList<>(names.keySet());
+        List<Long> ids = new ArrayList<>(users.keySet());
 
         Map<Long, List<MeasurementResponse>> measurements = measurementRepository.findByUserIdInOrderByDateAsc(ids)
                 .stream()
@@ -115,14 +116,16 @@ public class FriendService {
         for (Object[] row : workoutRepository.countCompletedSinceByUser(ids, LocalDateTime.now().minusDays(30))) {
             workouts.put((Long) row[0], (Long) row[1]);
         }
+        Map<Long, com.gymtracker.dto.strength.StrengthResponse> strength = strengthService.forUsers(users);
 
         return ids.stream().map(id -> new LeaderboardEntry(
                 id,
-                names.get(id),
+                users.get(id).getName(),
                 id.equals(myId),
                 measurements.getOrDefault(id, List.of()),
                 goals.getOrDefault(id, List.of()),
-                workouts.getOrDefault(id, 0L)
+                workouts.getOrDefault(id, 0L),
+                strength.get(id)
         )).toList();
     }
 

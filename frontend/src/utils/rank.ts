@@ -75,6 +75,14 @@ export function rankFromScore(score: number): Rank {
   };
 }
 
+/** Puntaje donde empieza el escalón siguiente (null si ya es Challenger). */
+export function nextStepStart(step: number): { score: number; label: string } | null {
+  const next = STEPS[step + 1];
+  if (!next) return null;
+  const tier = TIERS[next.tier];
+  return { score: next.from, label: next.division ? `${tier.name} ${next.division}` : tier.name };
+}
+
 /** Avance lineal 0..1 desde la medida inicial hasta la meta (sirve para subir o para bajar, p. ej. cintura). */
 export function progressOf(value: number, start: number, goal: number): number {
   if (goal === start) return reached(value, start, goal) ? 1 : 0;

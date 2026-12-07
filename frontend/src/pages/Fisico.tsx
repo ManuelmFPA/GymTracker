@@ -4,6 +4,7 @@ import { Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YA
 import { ArrowDown, ArrowUp, Minus, Ruler, ShieldCheck, Sparkles, Trash2, Trophy } from "lucide-react";
 import { BodyMap } from "../components/BodyMap";
 import { RankBadge } from "../components/RankBadge";
+import { StrengthRanks } from "../components/StrengthRanks";
 import { useMeasurements, type ZoneEntry } from "../hooks/useMeasurements";
 import { measurementsApi } from "../api/measurements";
 import { BODY_ZONES, keyLabel, suggestedGoal, zoneByCode, zoneKey, type ZoneCode } from "../data/bodyZones";
@@ -257,6 +258,8 @@ export default function Fisico() {
           </div>
         </>
       )}
+
+      <StrengthRanks />
     </div>
   );
 }

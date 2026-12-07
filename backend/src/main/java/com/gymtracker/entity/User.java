@@ -43,6 +43,10 @@ public class User {
     @Column(name = "friend_code", unique = true, length = 12)
     private String friendCode;
 
+    /** 'M' o 'F': elige la tabla de estándares de fuerza. */
+    @Column(length = 1)
+    private String sex;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 

@@ -77,4 +77,23 @@ public interface SetRepository extends JpaRepository<Set, Long> {
             AND s.status = 'COMPLETED'
             """)
     List<Set> findCompletedByWorkoutId(@Param("workoutId") Long workoutId);
+
+    /**
+     * Series efectivas (1–12 reps, sin calentamiento) de ejercicios por nombre, para varios usuarios:
+     * [userId, nombreEjercicio, peso, reps, fecha del entreno]. Sirve para estimar el 1RM.
+     */
+    @Query("""
+            SELECT w.user.id, e.name, s.weight, s.repetitions, w.startTime FROM Set s
+            JOIN s.workoutExercise we
+            JOIN we.workout w
+            JOIN we.exercise e
+            WHERE w.user.id IN :userIds
+            AND e.name IN :names
+            AND s.status = 'COMPLETED'
+            AND s.setType <> 'WARMUP'
+            AND s.weight > 0
+            AND s.repetitions BETWEEN 1 AND 12
+            """)
+    List<Object[]> findStrengthSets(@Param("userIds") Collection<Long> userIds,
+                                    @Param("names") Collection<String> names);
 }

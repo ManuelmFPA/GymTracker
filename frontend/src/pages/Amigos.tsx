@@ -6,10 +6,11 @@ import { RankBadge } from "../components/RankBadge";
 import { buildZones } from "../hooks/useMeasurements";
 import { BODY_ZONES, type ZoneCode } from "../data/bodyZones";
 import { overallRank, rankFromScore, type Rank } from "../utils/rank";
+import { liftStatuses, overallStrength } from "../utils/strength";
 import { ApiRequestError } from "../types/common";
 import type { LeaderboardEntry } from "../types/friend";
 
-type Board = "general" | "constancia" | ZoneCode;
+type Board = "general" | "fuerza" | "constancia" | ZoneCode;
 
 interface Row {
   userId: number;
@@ -68,9 +69,11 @@ export default function Amigos() {
       rank:
         board === "general"
           ? overallRank(buildZones(e.measurements, e.goals).map((z) => z.status))
-          : board === "constancia"
-            ? null
-            : zoneRank(e, board),
+          : board === "fuerza"
+            ? overallStrength(liftStatuses(e.strength))
+            : board === "constancia"
+              ? null
+              : zoneRank(e, board),
     }));
     if (board === "constancia") return list.sort((a, b) => b.workouts - a.workouts);
     return list.sort((a, b) => (b.rank?.score ?? -1) - (a.rank?.score ?? -1));
@@ -136,6 +139,7 @@ export default function Amigos() {
 
   const boards: { id: Board; label: string }[] = [
     { id: "general", label: "General" },
+    { id: "fuerza", label: "Fuerza" },
     { id: "constancia", label: "Constancia" },
     ...BODY_ZONES.map((z) => ({ id: z.code as Board, label: z.label })),
   ];
@@ -193,7 +197,9 @@ export default function Amigos() {
                   ? `${r.workouts} entreno${r.workouts === 1 ? "" : "s"} en 30 días`
                   : r.rank
                     ? `${r.rank.label} · ${r.rank.lp} PL`
-                    : "Sin rango (le falta medir o poner metas)"}
+                    : board === "fuerza"
+                      ? "Sin rango (le falta registrar su peso o sus marcas)"
+                      : "Sin rango (le falta medir o poner metas)"}
               </p>
             </div>
           </li>
