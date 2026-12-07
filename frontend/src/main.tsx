@@ -7,8 +7,10 @@ import { PwaUpdater } from './components/PwaUpdater'
 import { ServerWakeBanner } from './components/ServerWakeBanner'
 import './index.css'
 import { initInstallPrompt } from './utils/installPrompt'
+import { initRestAlarm } from './utils/restAlarm'
 
 initInstallPrompt()
+initRestAlarm()
 
 createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

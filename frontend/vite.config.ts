@@ -41,6 +41,8 @@ export default defineConfig({
         // Las llamadas a la API nunca salen de la caché: siempre datos frescos.
         navigateFallbackDenylist: [/^\/api/],
         cleanupOutdatedCaches: true,
+        // Recibe los avisos push (alarma de descanso con la pantalla bloqueada).
+        importScripts: ['sw-push.js'],
       },
     }),
   ],

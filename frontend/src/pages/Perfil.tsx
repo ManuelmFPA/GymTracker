@@ -1,5 +1,6 @@
 import { useAuth } from "../hooks/useAuth";
 import { InstallAppCard } from "../components/InstallAppCard";
+import { RestAlarmCard } from "../components/RestAlarmCard";
 
 export default function Perfil() {
   const { user, logout } = useAuth();
@@ -15,6 +16,7 @@ export default function Perfil() {
         </div>
       )}
 
+      <RestAlarmCard />
       <InstallAppCard />
 
       <button

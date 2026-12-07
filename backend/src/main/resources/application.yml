@@ -24,5 +24,11 @@ jwt:
   expiration-ms: ${JWT_EXPIRATION_MS:2592000000} # 30 días
 
 app:
+  push:
+    # Claves VAPID para Web Push (alarma de descanso). Sin ellas se usan unas temporales
+    # que cambian en cada reinicio (los dispositivos se vuelven a suscribir solos).
+    vapid-public-key: ${VAPID_PUBLIC_KEY:}
+    vapid-private-key: ${VAPID_PRIVATE_KEY:}
+    subject: ${VAPID_SUBJECT:mailto:gymtracker@example.com}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
