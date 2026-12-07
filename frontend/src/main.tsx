@@ -3,13 +3,18 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import App from './App'
 import { ErrorBoundary } from './components/ErrorBoundary'
+import { PwaUpdater } from './components/PwaUpdater'
 import './index.css'
+import { initInstallPrompt } from './utils/installPrompt'
+
+initInstallPrompt()
 
 createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <ErrorBoundary>
       <BrowserRouter>
         <App />
+        <PwaUpdater />
       </BrowserRouter>
     </ErrorBoundary>
   </React.StrictMode>

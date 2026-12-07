@@ -1,4 +1,5 @@
 import { useAuth } from "../hooks/useAuth";
+import { InstallAppCard } from "../components/InstallAppCard";
 
 export default function Perfil() {
   const { user, logout } = useAuth();
@@ -13,6 +14,8 @@ export default function Perfil() {
           <p className="text-sm text-slate-500">{user.email}</p>
         </div>
       )}
+
+      <InstallAppCard />
 
       <button
         onClick={logout}
