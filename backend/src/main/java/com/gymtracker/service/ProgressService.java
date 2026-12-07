@@ -47,16 +47,15 @@ public class ProgressService {
         long workoutsThisMonth = workoutRepository.countByUserIdAndStatusAndStartTimeAfter(
                 userId, WorkoutStatus.COMPLETED, startOfMonth);
 
-        List<Workout> weekWorkouts = workoutRepository.findCompletedSince(userId, startOfWeek);
-        List<Workout> monthWorkouts = workoutRepository.findCompletedSince(userId, startOfMonth);
-
-        double weeklyVolume = weekWorkouts.stream().mapToDouble(this::volumeOf).sum();
-        double monthlyVolume = monthWorkouts.stream().mapToDouble(this::volumeOf).sum();
+        // Una consulta de suma cada uno (antes: cargar cada entrenamiento con sus
+        // ejercicios y series, una consulta por cada uno).
+        double weeklyVolume = setRepository.sumVolumeSince(userId, startOfWeek);
+        double monthlyVolume = setRepository.sumVolumeSince(userId, startOfMonth);
 
         BodyWeight lastWeight = bodyWeightRepository.findFirstByUserIdOrderByDateDesc(userId);
 
-        Workout lastWorkout = workoutRepository.findByUserIdOrderByStartTimeDesc(userId).stream()
-                .filter(w -> w.getStatus() == WorkoutStatus.COMPLETED).findFirst().orElse(null);
+        Workout lastWorkout = workoutRepository
+                .findFirstByUserIdAndStatusOrderByStartTimeDesc(userId, WorkoutStatus.COMPLETED).orElse(null);
 
         List<WeightPointResponse> weightHistory = bodyWeightRepository.findByUserIdOrderByDateAsc(userId)
                 .stream().map(bw -> new WeightPointResponse(bw.getDate(), bw.getWeight())).toList();
@@ -82,7 +81,12 @@ public class ProgressService {
     private List<String> getRecentPrs(Long userId) {
         LocalDateTime sevenDaysAgo = LocalDateTime.now().minusDays(7);
 
-        Map<Long, List<Set>> byExercise = setRepository.findAllCompletedForUser(userId).stream()
+        // Solo los ejercicios entrenados esta semana (su historial completo hace falta
+        // para saber si una serie superó el mejor registro anterior).
+        List<Long> recentExerciseIds = setRepository.findExerciseIdsTrainedSince(userId, sevenDaysAgo);
+        if (recentExerciseIds.isEmpty()) return List.of();
+
+        Map<Long, List<Set>> byExercise = setRepository.findAllCompletedForExercises(userId, recentExerciseIds).stream()
                 .collect(Collectors.groupingBy(s -> s.getWorkoutExercise().getExercise().getId()));
 
         return byExercise.entrySet().stream()
@@ -146,16 +150,6 @@ public class ProgressService {
     private Map<LocalDate, List<Set>> groupSetsByWorkoutDate(List<Set> sets) {
         return sets.stream().collect(Collectors.groupingBy(
                 s -> s.getWorkoutExercise().getWorkout().getStartTime().toLocalDate()));
-    }
-
-    private double volumeOf(Workout workout) {
-        return workout.getExercises().stream()
-                .flatMap(we -> we.getSets().stream())
-                .filter(s -> s.getWeight() != null && s.getRepetitions() != null
-                        && s.getStatus().name().equals("COMPLETED")
-                        && s.getSetType() != SetType.WARMUP)
-                .mapToDouble(s -> s.getWeight() * s.getRepetitions())
-                .sum();
     }
 
     private double round(double value) {
