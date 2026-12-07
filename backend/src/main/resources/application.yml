@@ -19,6 +19,7 @@ server:
   port: ${SERVER_PORT:8080}
 
 jwt:
+  # Valor de ejemplo solo para desarrollo; en producción JwtSecretGuard exige JWT_SECRET.
   secret: ${JWT_SECRET:change-this-super-secret-key-min-32-chars-long-please}
   expiration-ms: ${JWT_EXPIRATION_MS:2592000000} # 30 días
 
