@@ -8,7 +8,8 @@ export default function Register() {
   const navigate = useNavigate();
   const location = useLocation();
   // Si llegó desde un enlace (p. ej. una rutina compartida), volver ahí al registrarse.
-  const from = (location.state as { from?: Location })?.from?.pathname ?? "/";
+  const fromLoc = (location.state as { from?: Location })?.from;
+  const from = fromLoc ? `${fromLoc.pathname}${fromLoc.search ?? ""}` : "/";
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");

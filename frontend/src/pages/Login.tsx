@@ -13,7 +13,9 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
 
-  const from = (location.state as { from?: Location })?.from?.pathname ?? "/";
+  const fromLoc = (location.state as { from?: Location })?.from;
+  // Conserva la búsqueda (p. ej. /amigos?agregar=CODIGO de una invitación).
+  const from = fromLoc ? `${fromLoc.pathname}${fromLoc.search ?? ""}` : "/";
   // La sesión venció: por redirección (state o ?sesion=expirada) o al abrir la app.
   const [sessionExpired] = useState(
     () =>

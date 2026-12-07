@@ -8,5 +8,6 @@ import java.util.Optional;
 
 public interface MeasurementGoalRepository extends JpaRepository<MeasurementGoal, Long> {
     List<MeasurementGoal> findByUserId(Long userId);
+    List<MeasurementGoal> findByUserIdIn(java.util.Collection<Long> userIds);
     Optional<MeasurementGoal> findByUserIdAndZone(Long userId, String zone);
 }

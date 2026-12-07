@@ -19,6 +19,7 @@ const RutinaCompartida = lazy(() => import('./pages/RutinaCompartida'))
 const Plantillas = lazy(() => import('./pages/Plantillas'))
 const Fisico = lazy(() => import('./pages/Fisico'))
 const Medir = lazy(() => import('./pages/Medir'))
+const Amigos = lazy(() => import('./pages/Amigos'))
 
 
 export default function App() {
@@ -43,6 +44,7 @@ export default function App() {
           <Route path="/progreso" element={<Progreso />} />
           <Route path="/fisico" element={<Fisico />} />
           <Route path="/fisico/medir" element={<Medir />} />
+          <Route path="/amigos" element={<Amigos />} />
           <Route path="/perfil" element={<Perfil />} />
         </Route>
       </Route>

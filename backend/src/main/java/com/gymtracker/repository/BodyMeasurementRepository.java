@@ -11,4 +11,5 @@ public interface BodyMeasurementRepository extends JpaRepository<BodyMeasurement
     List<BodyMeasurement> findByUserIdOrderByDateAsc(Long userId);
     Optional<BodyMeasurement> findByUserIdAndZoneAndSideAndDate(Long userId, String zone, String side, LocalDate date);
     List<BodyMeasurement> findByUserIdAndDate(Long userId, LocalDate date);
+    List<BodyMeasurement> findByUserIdInOrderByDateAsc(java.util.Collection<Long> userIds);
 }

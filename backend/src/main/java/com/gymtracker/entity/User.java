@@ -39,6 +39,10 @@ public class User {
 
     private String goal;
 
+    /** Código para que otros te agreguen como amigo (se genera la primera vez que se pide). */
+    @Column(name = "friend_code", unique = true, length = 12)
+    private String friendCode;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 

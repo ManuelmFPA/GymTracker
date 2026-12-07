@@ -28,4 +28,13 @@ public interface WorkoutRepository extends JpaRepository<Workout, Long> {
     List<Workout> findCompletedSince(@Param("userId") Long userId, @Param("from") LocalDateTime from);
 
     long countByUserIdAndStatusAndStartTimeAfter(Long userId, WorkoutStatus status, LocalDateTime after);
+
+    /** [userId, cantidad] de entrenos completados desde una fecha, para varios usuarios. */
+    @Query("""
+            SELECT w.user.id, COUNT(w) FROM Workout w
+            WHERE w.user.id IN :userIds AND w.status = 'COMPLETED' AND w.startTime >= :from
+            GROUP BY w.user.id
+            """)
+    List<Object[]> countCompletedSinceByUser(@Param("userIds") java.util.Collection<Long> userIds,
+                                             @Param("from") LocalDateTime from);
 }

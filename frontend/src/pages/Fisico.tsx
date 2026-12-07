@@ -1,7 +1,7 @@
 import { Component, Suspense, lazy, useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { ArrowDown, ArrowUp, Minus, Ruler, ShieldCheck, Sparkles, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Minus, Ruler, ShieldCheck, Sparkles, Trash2, Trophy } from "lucide-react";
 import { BodyMap } from "../components/BodyMap";
 import { RankBadge } from "../components/RankBadge";
 import { useMeasurements, type ZoneEntry } from "../hooks/useMeasurements";
@@ -99,12 +99,20 @@ export default function Fisico() {
     <div className="p-4 space-y-4">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold text-slate-900">Físico</h1>
+        <div className="flex items-center gap-2">
+        <Link
+          to="/amigos"
+          className="inline-flex items-center gap-1.5 bg-amber-100 text-amber-800 text-sm font-medium px-3 py-2 rounded-lg hover:bg-amber-200"
+        >
+          <Trophy size={16} /> Amigos
+        </Link>
         <Link
           to="/fisico/medir"
           className="inline-flex items-center gap-1.5 bg-blue-600 text-white text-sm font-medium px-3 py-2 rounded-lg hover:bg-blue-700"
         >
           <Ruler size={16} /> Medir
         </Link>
+        </div>
       </div>
 
       {error && <p className="text-sm text-red-600">{error}</p>}
