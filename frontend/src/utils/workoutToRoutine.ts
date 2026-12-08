@@ -18,6 +18,7 @@ export function workoutToRoutine(workout: WorkoutResponse, name: string): Routin
         targetRepsMin: reps.length ? Math.min(...reps) : ex.targetRepsMin,
         targetRepsMax: reps.length ? Math.max(...reps) : ex.targetRepsMax,
         restSeconds: ex.restSeconds,
+        notes: ex.notes,
       };
     })
     .filter((ex) => ex.targetSets > 0)

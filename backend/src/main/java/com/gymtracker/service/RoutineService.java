@@ -157,6 +157,7 @@ public class RoutineService {
                         .targetRepsMin(re.getTargetRepsMin())
                         .targetRepsMax(re.getTargetRepsMax())
                         .restSeconds(re.getRestSeconds())
+                        .notes(re.getNotes())
                         .build()
         ));
         return copy;
@@ -175,6 +176,7 @@ public class RoutineService {
                     .targetRepsMin(r.targetRepsMin())
                     .targetRepsMax(r.targetRepsMax())
                     .restSeconds(r.restSeconds() != null ? r.restSeconds() : 90)
+                    .notes(r.notes() == null || r.notes().isBlank() ? null : r.notes().trim())
                     .build());
         }
     }
@@ -198,7 +200,7 @@ public class RoutineService {
                 .map(re -> new RoutineExerciseResponse(
                         re.getId(), re.getExercise().getId(), re.getExercise().getName(),
                         re.getExercise().getMuscleGroup(), re.getExerciseOrder(), re.getTargetSets(),
-                        re.getTargetRepsMin(), re.getTargetRepsMax(), re.getRestSeconds()
+                        re.getTargetRepsMin(), re.getTargetRepsMax(), re.getRestSeconds(), re.getNotes()
                 )).toList();
     }
 }

@@ -12,6 +12,7 @@ public record WorkoutExerciseResponse(
         Integer targetRepsMin,
         Integer targetRepsMax,
         Integer restSeconds,
+        String notes,
         List<SetResponse> sets,
         List<SetResponse> previousSets,
         String bestSetSummary

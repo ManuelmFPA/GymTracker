@@ -35,6 +35,11 @@ export function SetTracker({ workoutExercise, onCompleteSet, onUncompleteSet }: 
       </div>
       {/* Siempre ocupa su línea: si apareciera de golpe tras guardar la primera
           serie, empujaría las filas y el siguiente toque caería en otra serie. */}
+      {workoutExercise.notes && (
+        <p className="text-xs font-medium text-amber-800 bg-amber-50 rounded px-2 py-1 mb-1">
+          🎯 {workoutExercise.notes}
+        </p>
+      )}
       <p className="text-xs text-slate-400 mb-3 min-h-[1rem]">
         {workoutExercise.bestSetSummary ? `Mejor: ${workoutExercise.bestSetSummary}` : ""}
       </p>

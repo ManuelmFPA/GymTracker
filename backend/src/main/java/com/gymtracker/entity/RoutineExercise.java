@@ -39,4 +39,8 @@ public class RoutineExercise {
     @Column(name = "rest_seconds")
     @Builder.Default
     private Integer restSeconds = 90;
+
+    /** Indicación para el ejercicio, p. ej. "Reserva 1–2 reps" o "Última serie al fallo". */
+    @Column(length = 200)
+    private String notes;
 }

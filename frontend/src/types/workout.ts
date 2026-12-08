@@ -56,6 +56,7 @@ export interface WorkoutExerciseResponse {
   targetRepsMin: number | null;
   targetRepsMax: number | null;
   restSeconds: number | null;
+  notes: string | null; // indicación de la rutina, p. ej. "Reserva 1–2 reps"
   sets: SetResponse[];
   previousSets: SetResponse[]; // series de la sesión anterior de este ejercicio, para comparar
   bestSetSummary: string | null;

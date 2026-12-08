@@ -9,5 +9,6 @@ public record RoutineExerciseRequest(
         @NotNull @Min(1) Integer targetSets,
         Integer targetRepsMin,
         Integer targetRepsMax,
-        Integer restSeconds
+        Integer restSeconds,
+        @jakarta.validation.constraints.Size(max = 200, message = "La nota puede tener hasta 200 caracteres") String notes
 ) {}

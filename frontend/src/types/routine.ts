@@ -6,6 +6,7 @@ export interface RoutineExerciseRequest {
   targetRepsMin?: number | null;
   targetRepsMax?: number | null;
   restSeconds?: number | null;
+  notes?: string | null;
 }
 
 export interface RoutineExerciseResponse {
@@ -18,6 +19,7 @@ export interface RoutineExerciseResponse {
   targetRepsMin: number | null;
   targetRepsMax: number | null;
   restSeconds: number | null;
+  notes: string | null;
 }
 
 export interface RoutineRequest {

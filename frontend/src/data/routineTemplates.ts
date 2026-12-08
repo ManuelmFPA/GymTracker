@@ -11,6 +11,7 @@ export interface TemplateExercise {
   repsMin: number | null;
   repsMax: number | null;
   rest: number; // segundos
+  notes?: string; // intensidad o indicación, se ve al entrenar
 }
 
 export interface RoutineTemplate {
@@ -29,10 +30,81 @@ export interface TemplateProgram {
 }
 
 // Atajo para escribir las plantillas de forma compacta.
-const ex = (name: string, sets: number, repsMin: number | null, repsMax: number | null, rest: number): TemplateExercise =>
-  ({ name, sets, repsMin, repsMax, rest });
+const ex = (name: string, sets: number, repsMin: number | null, repsMax: number | null, rest: number, notes?: string): TemplateExercise =>
+  ({ name, sets, repsMin, repsMax, rest, notes });
 
 export const TEMPLATE_PROGRAMS: TemplateProgram[] = [
+  {
+    id: "casa-pecho-prioridad",
+    name: "Casa · Pecho prioridad (5 días)",
+    level: "Intermedio",
+    daysPerWeek: "5 días/semana",
+    summary:
+      "Barra, barra Z, barra romana, mancuernas, banco con soportes y estación de dominadas. Pecho 3 veces por semana para hacerlo crecer. Cada 6–8 semanas haz una semana de descarga (la mitad de las series, mismo peso).",
+    routines: [
+      {
+        name: "D1 · Pecho pesado + espalda",
+        description: "Semana: D1 lun · D2 mar · D3 mié · jue descanso o saco · D4 vie · D5 sáb. Si una serie llega al tope de reps con buena técnica, sube el peso la próxima vez.",
+        exercises: [
+          ex("Press banca con barra", 4, 5, 8, 150, "Usa los soportes del banco. Reserva 2 reps (podrías hacer 2 más)."),
+          ex("Press inclinado con mancuernas", 3, 8, 10, 120, "Banco a 30°. Baja hondo y estira el pecho. Reserva 1–2 reps."),
+          ex("Dominadas", 4, 6, 10, 120, "Agarre abierto. Reserva 1–2 reps."),
+          ex("Remo con barra", 3, 8, 10, 120, "Espalda neutra, tira hacia el ombligo. Reserva 2 reps (podrías hacer 2 más)."),
+          ex("Aperturas inclinadas con mancuernas", 2, 12, 15, 90, "Pausa de 1 s abajo estirando. Reserva 1 · la última serie al fallo."),
+          ex("Elevaciones laterales", 3, 12, 20, 60, "Reserva 1 · la última serie al fallo."),
+        ],
+      },
+      {
+        name: "D2 · Pierna (cuádriceps) + abdomen",
+        description: "Pierna sin rack: búlgaras, goblet y rumano. Reps por pierna en los ejercicios a una pierna.",
+        exercises: [
+          ex("Sentadilla búlgara", 4, 8, 12, 90, "Con mancuernas, pie de atrás sobre el banco. Reps por pierna. Reserva 1–2 reps."),
+          ex("Sentadilla goblet", 3, 10, 15, 90, "Pausa de 2 s abajo. Reserva 2 reps (podrías hacer 2 más)."),
+          ex("Peso muerto rumano", 3, 8, 10, 120, "Con barra, siente el estiramiento atrás del muslo. Reserva 2 reps (podrías hacer 2 más)."),
+          ex("Subidas al cajón (step-up)", 2, 10, 12, 90, "Al banco, con mancuernas. Reps por pierna. Reserva 1–2 reps."),
+          ex("Elevación de talones a una pierna", 4, 10, 15, 60, "En un escalón con mancuerna, pausa arriba. Reserva 1 · la última serie al fallo."),
+          ex("Elevación de rodillas en silla romana", 3, 10, 15, 60, "En la estación, sin balancearte. Reserva 1 · la última serie al fallo."),
+        ],
+      },
+      {
+        name: "D3 · Empuje (pecho volumen)",
+        description: "Pecho alto e inferior, hombro y tríceps.",
+        exercises: [
+          ex("Press inclinado con barra", 4, 8, 10, 150, "Banco a 30°. Si los soportes no sirven inclinados, hazlo con mancuernas. Reserva 2 reps (podrías hacer 2 más)."),
+          ex("Fondos", 3, 8, 12, 120, "Tronco inclinado adelante para el pecho. Si pasas de 12, agrega peso con una mochila. Reserva 1–2 reps."),
+          ex("Press militar con mancuernas", 3, 8, 10, 120, "Sentado, respaldo a 80°. Reserva 2 reps (podrías hacer 2 más)."),
+          ex("Aperturas con mancuernas", 3, 12, 15, 90, "Banco plano, pausa de 1 s abajo. Reserva 1 · la última serie al fallo."),
+          ex("Elevaciones laterales", 3, 15, 20, 60, "Reserva 1 · la última serie al fallo."),
+          ex("Press francés", 3, 10, 12, 90, "Con la barra Z (o la romana). Reserva 1–2 reps."),
+        ],
+      },
+      {
+        name: "D4 · Tirón + pecho",
+        description: "Espalda y bíceps, y un último estímulo de pecho con flexiones.",
+        exercises: [
+          ex("Dominadas con agarre supino", 4, 6, 10, 120, "Reserva 1–2 reps."),
+          ex("Remo con mancuernas en banco inclinado", 3, 10, 12, 90, "Pecho apoyado en el banco. Reserva 1–2 reps."),
+          ex("Remo con mancuerna", 3, 10, 12, 90, "Reserva 1–2 reps."),
+          ex("Pájaros", 3, 12, 15, 60, "Pecho apoyado en el banco inclinado. Reserva 1 · la última serie al fallo."),
+          ex("Curl con barra Z", 3, 8, 12, 90, "Reserva 1 · la última serie al fallo."),
+          ex("Curl martillo", 2, 10, 12, 60, "Con la barra romana (agarre neutro). Ambas series al fallo."),
+          ex("Flexiones declinadas", 2, 10, 20, 90, "Pies sobre el banco. Ambas series al fallo con buena técnica."),
+        ],
+      },
+      {
+        name: "D5 · Pierna (glúteo e isquios) + abdomen",
+        description: "Cadera y femorales. El peso muerto nunca al fallo.",
+        exercises: [
+          ex("Hip thrust con barra", 4, 8, 12, 120, "Espalda apoyada en el banco, pausa de 1 s arriba. Reserva 1–2 reps."),
+          ex("Peso muerto convencional", 3, 5, 6, 150, "Reserva 2–3 reps. Técnica perfecta, nunca al fallo."),
+          ex("Zancadas caminando", 3, 10, 12, 90, "Con mancuernas. Reps por pierna. Reserva 2 reps (podrías hacer 2 más)."),
+          ex("Curl femoral deslizante", 3, 10, 12, 90, "Talones sobre una toalla, cadera arriba. Reserva 1–2 reps."),
+          ex("Elevación de talones a una pierna", 4, 10, 15, 60, "Reserva 1 · la última serie al fallo."),
+          ex("Elevación de rodillas colgado", 3, 8, 12, 60, "Sin balancearte. Reserva 1 · la última serie al fallo."),
+        ],
+      },
+    ],
+  },
   {
     id: "principiante-maquinas",
     name: "Principiante en máquinas",
@@ -316,6 +388,7 @@ export function resolveTemplate(template: RoutineTemplate, catalog: ExerciseResp
       targetRepsMin: t.repsMin,
       targetRepsMax: t.repsMax,
       restSeconds: t.rest,
+      notes: t.notes ?? null,
     });
   }
 

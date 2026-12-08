@@ -9,5 +9,6 @@ public record RoutineExerciseResponse(
         Integer targetSets,
         Integer targetRepsMin,
         Integer targetRepsMax,
-        Integer restSeconds
+        Integer restSeconds,
+        String notes
 ) {}

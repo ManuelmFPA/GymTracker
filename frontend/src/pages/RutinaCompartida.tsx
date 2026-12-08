@@ -84,6 +84,7 @@ export default function RutinaCompartida() {
                   : ""}
               </p>
               {ex.restSeconds ? <p>{ex.restSeconds}s descanso</p> : null}
+              {ex.notes ? <p className="text-amber-700">{ex.notes}</p> : null}
             </div>
           </li>
         ))}

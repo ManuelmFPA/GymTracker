@@ -50,4 +50,8 @@ public class WorkoutExercise {
     @OrderBy("setNumber ASC")
     @Builder.Default
     private List<Set> sets = new ArrayList<>();
+
+    /** Indicación para el ejercicio, p. ej. "Reserva 1–2 reps" o "Última serie al fallo". */
+    @Column(length = 200)
+    private String notes;
 }

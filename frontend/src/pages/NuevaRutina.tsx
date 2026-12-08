@@ -74,6 +74,7 @@ export default function NuevaRutina() {
             targetRepsMin: ex.targetRepsMin,
             targetRepsMax: ex.targetRepsMax,
             restSeconds: ex.restSeconds,
+            notes: ex.notes,
           }))
         );
       })
@@ -424,6 +425,14 @@ export default function NuevaRutina() {
                       onChange={(v) => updateExercise(d.exerciseId, { restSeconds: v })}
                     />
                   </div>
+                  <input
+                    value={d.notes ?? ""}
+                    onChange={(e) => updateExercise(d.exerciseId, { notes: e.target.value })}
+                    maxLength={200}
+                    placeholder="Nota (opcional): p. ej. Reserva 1–2 reps · última serie al fallo"
+                    aria-label={`Nota para ${d.exerciseName}`}
+                    className="mt-2 w-full rounded-md border border-slate-200 px-2 py-1.5 text-xs text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
                 </li>
               ))}
             </ul>

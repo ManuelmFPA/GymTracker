@@ -69,6 +69,7 @@ public class WorkoutService {
                                     .targetRepsMin(re.getTargetRepsMin())
                                     .targetRepsMax(re.getTargetRepsMax())
                                     .restSeconds(re.getRestSeconds())
+                                    .notes(re.getNotes())
                                     .build()
                     ));
         } else {
@@ -258,7 +259,7 @@ public class WorkoutService {
                     return new WorkoutExerciseResponse(
                             we.getId(), we.getExercise().getId(), we.getExercise().getName(),
                             we.getExercise().getMuscleGroup(), we.getExerciseOrder(), we.getTargetSets(),
-                            we.getTargetRepsMin(), we.getTargetRepsMax(), we.getRestSeconds(),
+                            we.getTargetRepsMin(), we.getTargetRepsMax(), we.getRestSeconds(), we.getNotes(),
                             sets, previous, best
                     );
                 }).toList();
