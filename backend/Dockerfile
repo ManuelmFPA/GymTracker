@@ -16,4 +16,8 @@ COPY --from=build /app/target/*.jar app.jar
 ENV SERVER_PORT=8080
 EXPOSE 8080
 
-ENTRYPOINT ["sh", "-c", "java -Dserver.port=${PORT:-8080} -jar app.jar"]
+# Opciones para arrancar más rápido con la poca CPU del plan gratis de Render:
+# compilador JIT sencillo, recolector de basura serial y memoria ajustada al contenedor.
+ENV JAVA_OPTS="-XX:TieredStopAtLevel=1 -XX:+UseSerialGC -XX:MaxRAMPercentage=75 -Xss512k"
+
+ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -Dserver.port=${PORT:-8080} -jar app.jar"]

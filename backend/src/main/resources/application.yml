@@ -24,6 +24,9 @@ jwt:
   expiration-ms: ${JWT_EXPIRATION_MS:2592000000} # 30 días
 
 app:
+  # Dirección pública del propio servidor: se visita cada 10 min para que Render no lo apague.
+  # Render la da sola en RENDER_EXTERNAL_URL; vacía (en local) desactiva la auto-visita.
+  keep-awake-url: ${KEEP_AWAKE_URL:${RENDER_EXTERNAL_URL:}}
   push:
     # Claves VAPID para Web Push (alarma de descanso). Sin ellas se usan unas temporales
     # que cambian en cada reinicio (los dispositivos se vuelven a suscribir solos).
