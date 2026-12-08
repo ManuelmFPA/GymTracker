@@ -30,6 +30,9 @@ public class WorkoutService {
     private final SetRepository setRepository;
     private final CurrentUserService currentUserService;
 
+    /** Tiempo sin registrar series tras el cual un entrenamiento se pausa solo. */
+    static final Duration INACTIVITY_LIMIT = Duration.ofMinutes(60);
+
     @Transactional
     public WorkoutResponse start(StartWorkoutRequest request) {
         User user = currentUserService.getCurrentUser();
@@ -79,7 +82,7 @@ public class WorkoutService {
         return toResponse(workoutRepository.save(workout));
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public WorkoutResponse getActive() {
         Long userId = currentUserService.getCurrentUserId();
         Workout workout = workoutRepository
@@ -87,7 +90,59 @@ public class WorkoutService {
                 .findFirstByUserIdAndStatusInOrderByStartTimeDesc(
                         userId, List.of(WorkoutStatus.IN_PROGRESS, WorkoutStatus.PAUSED))
                 .orElseThrow(() -> new ResourceNotFoundException("No hay entrenamiento activo"));
+        // Si se le olvidó finalizarlo, lo pausamos con el reloj detenido en la última serie.
+        if (autoPauseIfIdle(workout, LocalDateTime.now())) {
+            workoutRepository.save(workout);
+        }
         return toResponse(workout);
+    }
+
+    /** Último momento en que el usuario hizo algo: su última serie, la última vez que continuó o el inicio. */
+    static LocalDateTime lastActivity(Workout workout) {
+        LocalDateTime last = workout.getStartTime();
+        if (workout.getResumedAt() != null && workout.getResumedAt().isAfter(last)) {
+            last = workout.getResumedAt();
+        }
+        for (WorkoutExercise we : workout.getExercises()) {
+            for (Set s : we.getSets()) {
+                if (s.getCompletedAt() != null && s.getCompletedAt().isAfter(last)) {
+                    last = s.getCompletedAt();
+                }
+            }
+        }
+        return last;
+    }
+
+    /**
+     * Pausa un entrenamiento en curso que lleva más de {@link #INACTIVITY_LIMIT} sin series.
+     * El reloj se detiene en la última actividad, así el tiempo olvidado no cuenta.
+     */
+    static boolean autoPauseIfIdle(Workout workout, LocalDateTime now) {
+        if (workout.getStatus() != WorkoutStatus.IN_PROGRESS) return false;
+        LocalDateTime last = lastActivity(workout);
+        if (Duration.between(last, now).compareTo(INACTIVITY_LIMIT) < 0) return false;
+        workout.setStatus(WorkoutStatus.PAUSED);
+        workout.setPausedAt(last);
+        return true;
+    }
+
+    /** Reanuda un entrenamiento pausado; el tiempo que estuvo pausado no cuenta. */
+    static void resume(Workout workout, LocalDateTime now) {
+        if (workout.getPausedAt() != null) {
+            long gap = Math.max(0, Duration.between(workout.getPausedAt(), now).getSeconds());
+            long before = workout.getPausedSeconds() != null ? workout.getPausedSeconds() : 0L;
+            workout.setPausedSeconds(before + gap);
+            workout.setPausedAt(null);
+        }
+        workout.setResumedAt(now);
+        workout.setStatus(WorkoutStatus.IN_PROGRESS);
+    }
+
+    /** Segundos entrenados sin contar pausas, hasta {@code end} (o hasta la pausa actual). */
+    static long activeSeconds(Workout workout, LocalDateTime end) {
+        LocalDateTime until = workout.getPausedAt() != null ? workout.getPausedAt() : end;
+        long paused = workout.getPausedSeconds() != null ? workout.getPausedSeconds() : 0L;
+        return Math.max(0, Duration.between(workout.getStartTime(), until).getSeconds() - paused);
     }
 
     @Transactional(readOnly = true)
@@ -129,6 +184,10 @@ public class WorkoutService {
         }
         if (request.weight() != null && request.weight() < 0) {
             throw new BadRequestException("El peso no puede ser negativo");
+        }
+        // Registrar una serie en un entrenamiento pausado lo reanuda.
+        if (workout.getStatus() == WorkoutStatus.PAUSED) {
+            resume(workout, LocalDateTime.now());
         }
 
         Optional<Set> existing = we.getSets().stream()
@@ -189,8 +248,12 @@ public class WorkoutService {
         if (workout.getStatus() != WorkoutStatus.IN_PROGRESS && workout.getStatus() != WorkoutStatus.PAUSED) {
             throw new BadRequestException("El entrenamiento ya fue finalizado o cancelado");
         }
-        workout.setEndTime(LocalDateTime.now());
-        workout.setDuration(Duration.between(workout.getStartTime(), workout.getEndTime()).getSeconds());
+        LocalDateTime now = LocalDateTime.now();
+        autoPauseIfIdle(workout, now);
+        // Si estaba pausado, el entrenamiento terminó cuando se detuvo el reloj.
+        workout.setEndTime(workout.getPausedAt() != null ? workout.getPausedAt() : now);
+        workout.setDuration(activeSeconds(workout, now));
+        workout.setPausedAt(null);
         workout.setStatus(WorkoutStatus.COMPLETED);
         workout.setNotes(request != null ? request.notes() : null);
         return toResponse(workoutRepository.save(workout));
@@ -207,7 +270,16 @@ public class WorkoutService {
     @Transactional
     public WorkoutResponse setPaused(Long workoutId, boolean paused) {
         Workout workout = findOwned(workoutId);
-        workout.setStatus(paused ? WorkoutStatus.PAUSED : WorkoutStatus.IN_PROGRESS);
+        if (workout.getStatus() != WorkoutStatus.IN_PROGRESS && workout.getStatus() != WorkoutStatus.PAUSED) {
+            throw new BadRequestException("El entrenamiento ya fue finalizado o cancelado");
+        }
+        LocalDateTime now = LocalDateTime.now();
+        if (paused && workout.getPausedAt() == null) {
+            workout.setPausedAt(now);
+            workout.setStatus(WorkoutStatus.PAUSED);
+        } else if (!paused) {
+            resume(workout, now);
+        }
         return toResponse(workoutRepository.save(workout));
     }
 
@@ -269,7 +341,9 @@ public class WorkoutService {
                 workout.getRoutine() != null ? workout.getRoutine().getId() : null,
                 workout.getRoutineNameSnapshot(),
                 workout.getStartTime(), workout.getEndTime(), workout.getDuration(),
-                workout.getStatus().name(), workout.getNotes(),
+                workout.getStatus().name(),
+                workout.getDuration() != null ? workout.getDuration() : activeSeconds(workout, LocalDateTime.now()),
+                workout.getNotes(),
                 volumeOf(workout), exercises
         );
     }

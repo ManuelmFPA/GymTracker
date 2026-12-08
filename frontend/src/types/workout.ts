@@ -70,6 +70,7 @@ export interface WorkoutResponse {
   endTime: string | null;
   durationSeconds: number | null;
   status: WorkoutStatus;
+  activeSeconds?: number | null; // tiempo entrenado sin contar pausas
   notes: string | null;
   totalVolume: number | null;
   exercises: WorkoutExerciseResponse[];

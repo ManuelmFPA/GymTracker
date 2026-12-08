@@ -11,6 +11,8 @@ public record WorkoutResponse(
         LocalDateTime endTime,
         Long durationSeconds,
         String status,
+        // Tiempo entrenado hasta ahora sin contar pausas (o la duración final si terminó).
+        Long activeSeconds,
         String notes,
         Double totalVolume,
         List<WorkoutExerciseResponse> exercises

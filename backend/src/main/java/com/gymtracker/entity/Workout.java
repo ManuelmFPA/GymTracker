@@ -46,6 +46,19 @@ public class Workout {
     @Column(nullable = false, length = 20)
     private WorkoutStatus status;
 
+    // Desde cuándo está pausado: el reloj del entrenamiento se detuvo en este instante.
+    @Column(name = "paused_at")
+    private LocalDateTime pausedAt;
+
+    // Segundos que estuvo pausado (no cuentan en la duración final).
+    @Builder.Default
+    @Column(name = "paused_seconds", nullable = false)
+    private Long pausedSeconds = 0L;
+
+    // Última vez que se reanudó: la inactividad se cuenta desde aquí o desde la última serie.
+    @Column(name = "resumed_at")
+    private LocalDateTime resumedAt;
+
     @Column(columnDefinition = "TEXT")
     private String notes;
 

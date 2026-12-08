@@ -89,6 +89,7 @@ interface WorkoutState {
     restSeconds: number | null
   ) => void;
   uncompleteSet: (workoutExerciseId: number, data: SetRequest) => void;
+  resume: () => Promise<void>;
   finish: (data?: FinishWorkoutRequest) => Promise<WorkoutResponse | null>;
   cancel: () => Promise<void>;
   startRest: (seconds: number) => void;
@@ -112,7 +113,13 @@ export const useWorkoutStore = create<WorkoutState>()(
         set({ isLoading: true, error: null });
         try {
           const workout = await workoutsApi.getActive();
-          set({ activeWorkout: withPending(workout), isLoading: false });
+          // Pausado (p. ej. se le olvidó finalizarlo): no dejamos sonar un descanso viejo.
+          const paused = workout.status === "PAUSED";
+          set({
+            activeWorkout: withPending(workout),
+            isLoading: false,
+            ...(paused ? { restEndsAt: null, restDuration: null } : {}),
+          });
         } catch (err) {
           // 404 = no hay entrenamiento en curso, es un estado válido
           if (err instanceof ApiRequestError && err.status === 404) {
@@ -169,6 +176,20 @@ export const useWorkoutStore = create<WorkoutState>()(
         });
 
         offlineQueue.enqueue(current.id, workoutExerciseId, payload);
+      },
+
+      resume: async () => {
+        const current = get().activeWorkout;
+        if (!current) return;
+        set({ isLoading: true, error: null });
+        try {
+          const workout = await workoutsApi.setPaused(current.id, false);
+          set({ activeWorkout: withPending(workout), isLoading: false });
+        } catch (err) {
+          const message =
+            err instanceof ApiRequestError ? err.message : "No se pudo continuar el entrenamiento";
+          set({ isLoading: false, error: message });
+        }
       },
 
       finish: async (data) => {
