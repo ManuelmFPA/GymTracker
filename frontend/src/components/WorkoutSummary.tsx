@@ -1,9 +1,12 @@
-import { useState } from "react";
-import { Check, PartyPopper } from "lucide-react";
-import { routinesApi } from "../api/routines";
-import { ApiRequestError } from "../types/common";
+import { PartyPopper } from "lucide-react";
 import type { WorkoutResponse } from "../types/workout";
-import { countCompletedSets, workoutToRoutine } from "../utils/workoutToRoutine";
+
+function countCompletedSets(workout: WorkoutResponse): number {
+  return workout.exercises.reduce(
+    (acc, ex) => acc + ex.sets.filter((s) => s.status === "COMPLETED" && s.setType !== "WARMUP").length,
+    0
+  );
+}
 
 function formatDuration(seconds: number | null): string {
   if (!seconds) return "—";
@@ -13,37 +16,9 @@ function formatDuration(seconds: number | null): string {
   return h > 0 ? `${h} h ${m} min` : `${m} min`;
 }
 
-function defaultName(workout: WorkoutResponse): string {
-  if (workout.routineName) return `${workout.routineName} (mi versión)`;
-  const date = new Date(workout.startTime).toLocaleDateString("es-CO", { day: "numeric", month: "short" });
-  return `Entreno del ${date}`;
-}
-
-/** Resumen al terminar, con la opción de guardar lo que hiciste como rutina. */
+/** Resumen al terminar el entrenamiento. */
 export function WorkoutSummary({ workout, onDone }: { workout: WorkoutResponse; onDone: () => void }) {
   const sets = countCompletedSets(workout);
-  const exercisesDone = workout.exercises.filter((ex) => ex.sets.some((s) => s.status === "COMPLETED")).length;
-  const [name, setName] = useState(() => defaultName(workout));
-  const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  async function save(e: React.FormEvent) {
-    e.preventDefault();
-    const request = workoutToRoutine(workout, name);
-    if (!request.name) return setError("Ponle un nombre a la rutina");
-    if (request.exercises.length === 0) return setError("No completaste ninguna serie para guardar");
-    setSaving(true);
-    setError(null);
-    try {
-      const routine = await routinesApi.create(request);
-      setSaved(routine.name);
-    } catch (err) {
-      setError(err instanceof ApiRequestError ? err.message : "No se pudo guardar la rutina");
-    } finally {
-      setSaving(false);
-    }
-  }
 
   return (
     <div className="p-4 space-y-4">
@@ -64,41 +39,6 @@ export function WorkoutSummary({ workout, onDone }: { workout: WorkoutResponse; 
           ))}
         </div>
       </div>
-
-      {exercisesDone > 0 && (
-        <form onSubmit={save} className="bg-white rounded-xl shadow p-4 space-y-3">
-          <div>
-            <p className="font-medium text-slate-900">Guardar como rutina</p>
-            <p className="text-xs text-slate-500">
-              {exercisesDone === 1 ? "Con el ejercicio que hiciste" : `Con los ${exercisesDone} ejercicios que hiciste`}, tus
-              series y las repeticiones que lograste.
-            </p>
-          </div>
-          {saved ? (
-            <p className="text-sm text-green-700 flex items-center gap-1.5">
-              <Check size={16} /> Guardada como «{saved}». La encuentras en Rutinas.
-            </p>
-          ) : (
-            <div className="flex gap-2">
-              <input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                maxLength={120}
-                aria-label="Nombre de la rutina"
-                className="flex-1 min-w-0 border border-slate-300 rounded-lg px-3 py-2 text-sm"
-              />
-              <button
-                type="submit"
-                disabled={saving}
-                className="bg-blue-600 text-white text-sm font-medium px-3 py-2 rounded-lg disabled:opacity-50"
-              >
-                {saving ? "Guardando..." : "Guardar"}
-              </button>
-            </div>
-          )}
-          {error && <p className="text-sm text-red-600">{error}</p>}
-        </form>
-      )}
 
       <button
         onClick={onDone}
