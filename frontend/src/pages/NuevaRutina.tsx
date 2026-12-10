@@ -8,6 +8,7 @@ import type { RoutineExerciseRequest } from "../types/routine";
 import { ApiRequestError } from "../types/common";
 import { resolveTemplate, type RoutineTemplate } from "../data/routineTemplates";
 import { MUSCLE_GROUPS } from "../data/muscleGroups";
+import { ExerciseDetail, ExerciseThumb } from "../components/ExerciseVisuals";
 
 
 interface DraftExercise extends RoutineExerciseRequest {
@@ -45,6 +46,8 @@ export default function NuevaRutina() {
   const [query, setQuery] = useState("");
   // null = todos los grupos musculares
   const [muscleFilter, setMuscleFilter] = useState<string | null>(null);
+  // Ficha del ejercicio abierta desde la lista para agregar.
+  const [info, setInfo] = useState<ExerciseResponse | null>(null);
   const [loadingExercises, setLoadingExercises] = useState(true);
   const [loadingRoutine, setLoadingRoutine] = useState(isEditMode);
 
@@ -506,11 +509,18 @@ export default function NuevaRutina() {
 
           <ul className="space-y-1.5 max-h-72 overflow-y-auto">
             {filteredExercises.map((ex) => (
-              <li key={ex.id}>
+              <li key={ex.id} className="flex items-center gap-2">
+                <ExerciseThumb
+                  name={ex.name}
+                  primaryMuscle={ex.primaryMuscle}
+                  muscleGroup={ex.muscleGroup}
+                  className="w-11 h-11"
+                  onClick={() => setInfo(ex)}
+                />
                 <button
                   type="button"
                   onClick={() => addExercise(ex)}
-                  className="w-full flex items-center justify-between bg-white rounded-lg shadow-sm border border-slate-100 px-3 py-2 text-left hover:border-blue-300 transition"
+                  className="flex-1 min-w-0 flex items-center justify-between bg-white rounded-lg shadow-sm border border-slate-100 px-3 py-2 text-left hover:border-blue-300 transition"
                 >
                   <span>
                     <span className="block text-sm font-medium text-slate-900">{ex.name}</span>
@@ -540,6 +550,16 @@ export default function NuevaRutina() {
               </p>
             )}
           </ul>
+          {info && (
+            <ExerciseDetail
+              name={info.name}
+              primaryMuscle={info.primaryMuscle}
+              muscleGroup={info.muscleGroup}
+              equipment={info.equipment}
+              instructions={info.instructions || info.description}
+              onClose={() => setInfo(null)}
+            />
+          )}
         </div>
 
         {error && (

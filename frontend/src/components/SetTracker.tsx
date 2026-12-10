@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { SetType, WorkoutExerciseResponse } from "../types/workout";
 import { PlateCalculator } from "./PlateCalculator";
+import { ExerciseDetail, ExerciseThumb } from "./ExerciseVisuals";
 
 interface SetTrackerProps {
   workoutExercise: WorkoutExerciseResponse;
@@ -26,13 +27,30 @@ export function SetTracker({ workoutExercise, onCompleteSet, onUncompleteSet }: 
       : workoutExercise.targetRepsMax
         ? `${workoutExercise.targetRepsMax}`
         : "—";
+  const [showInfo, setShowInfo] = useState(false);
 
   return (
     <div className="bg-white rounded-lg shadow p-4">
-      <div className="flex items-baseline justify-between mb-1">
-        <p className="font-medium text-slate-900">{workoutExercise.exerciseName}</p>
-        <p className="text-xs text-slate-400">objetivo: {repsHint} reps</p>
+      <div className="flex items-center gap-3 mb-2">
+        <ExerciseThumb
+          name={workoutExercise.exerciseName}
+          muscleGroup={workoutExercise.muscleGroup}
+          className="w-12 h-12"
+          onClick={() => setShowInfo(true)}
+        />
+        <div className="min-w-0 flex-1">
+          <p className="font-medium text-slate-900 leading-tight">{workoutExercise.exerciseName}</p>
+          <p className="text-xs text-slate-400">objetivo: {repsHint} reps</p>
+        </div>
       </div>
+      {showInfo && (
+        <ExerciseDetail
+          name={workoutExercise.exerciseName}
+          muscleGroup={workoutExercise.muscleGroup}
+          exerciseId={workoutExercise.exerciseId}
+          onClose={() => setShowInfo(false)}
+        />
+      )}
       {/* Siempre ocupa su línea: si apareciera de golpe tras guardar la primera
           serie, empujaría las filas y el siguiente toque caería en otra serie. */}
       {workoutExercise.notes && (

@@ -7,7 +7,7 @@ import type { ZoneCode } from "../data/bodyZones";
 
 type View = "front" | "back";
 
-interface Shape {
+export interface Shape {
   zone: ZoneCode | null; // null = parte sin músculo (cabeza, manos, rodillas...)
   d: string;
   name?: string;
@@ -15,7 +15,7 @@ interface Shape {
 
 // Mitad izquierda de la imagen (x < 100). En la vista frontal es el lado DERECHO del
 // cuerpo (la persona te mira); en la espalda es el lado IZQUIERDO.
-const FRONT: Shape[] = [
+export const FRONT: Shape[] = [
   { zone: null, d: "M100,10 C88,10 82,20 82,32 C82,44 88,54 100,56 Z" },
   { zone: "neck", name: "Cuello", d: "M90,50 C90,58 87,64 76,70 L96,72 C98,66 99,60 99,56 Z" },
   { zone: "shoulders", name: "Deltoides", d: "M74,71 C58,71 49,80 47,99 C52,103 58,100 62,93 C65,85 69,79 76,76 Z" },
@@ -33,7 +33,7 @@ const FRONT: Shape[] = [
   { zone: null, d: "M78,391 C74,398 72,404 74,408 L92,408 C92,402 90,396 88,391 Z" },
 ];
 
-const BACK: Shape[] = [
+export const BACK: Shape[] = [
   { zone: null, d: "M100,10 C88,10 82,20 82,32 C82,44 88,54 100,56 Z" },
   { zone: "neck", name: "Trapecio", d: "M99,52 L90,54 C88,62 82,68 72,72 C82,80 92,96 99,118 Z" },
   { zone: "shoulders", name: "Deltoides post.", d: "M72,72 C57,73 49,81 47,99 C52,103 58,100 62,93 C65,86 68,80 76,77 Z" },

@@ -43,6 +43,18 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         // Recibe los avisos push (alarma de descanso con la pantalla bloqueada).
         importScripts: ['sw-push.js'],
+        // Fotos de ejercicios (~3 MB en total): no se descargan al instalar, sino la
+        // primera vez que se ven, y desde ahí quedan guardadas (sirven sin internet).
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith('/exercises/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'fotos-ejercicios',
+              expiration: { maxEntries: 500, maxAgeSeconds: 60 * 60 * 24 * 365 },
+            },
+          },
+        ],
       },
     }),
   ],

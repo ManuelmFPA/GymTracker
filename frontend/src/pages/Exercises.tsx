@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { exercisesApi } from "../api/exercises";
 import type { ExerciseResponse } from "../types/exercise";
 import { MUSCLE_GROUPS } from "../data/muscleGroups";
+import { ExerciseDetail, ExerciseThumb } from "../components/ExerciseVisuals";
 
 
 export default function Exercises() {
@@ -10,6 +11,7 @@ export default function Exercises() {
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [muscleGroup, setMuscleGroup] = useState<string | null>(null);
+  const [open, setOpen] = useState<ExerciseResponse | null>(null);
 
   useEffect(() => {
     setIsLoading(true);
@@ -65,19 +67,39 @@ export default function Exercises() {
 
       <ul className="space-y-2">
         {exercises.map((ex) => (
-          <li key={ex.id} className="bg-white rounded-lg shadow p-4">
-            <p className="font-medium text-slate-900">{ex.name}</p>
-            <p className="text-xs text-slate-400">
-              {ex.muscleGroup}
-              {ex.equipment ? ` · ${ex.equipment}` : ""}
-            </p>
-            {/* Los ejercicios de V5 traen instrucciones en vez de descripción. */}
-            {(ex.description || ex.instructions) && (
-              <p className="text-sm text-slate-500 mt-1">{ex.description || ex.instructions}</p>
-            )}
+          <li key={ex.id}>
+            <button
+              type="button"
+              onClick={() => setOpen(ex)}
+              className="w-full flex gap-3 items-center bg-white rounded-lg shadow p-3 text-left hover:ring-2 hover:ring-blue-200 transition"
+            >
+              <ExerciseThumb name={ex.name} primaryMuscle={ex.primaryMuscle} muscleGroup={ex.muscleGroup} className="w-16 h-16" />
+              <span className="min-w-0">
+                <span className="block font-medium text-slate-900">{ex.name}</span>
+                <span className="block text-xs text-slate-400">
+                  {ex.muscleGroup}
+                  {ex.equipment ? ` · ${ex.equipment}` : ""}
+                </span>
+                {/* Los ejercicios de V5 traen instrucciones en vez de descripción. */}
+                {(ex.description || ex.instructions) && (
+                  <span className="block text-sm text-slate-500 mt-0.5 line-clamp-2">{ex.description || ex.instructions}</span>
+                )}
+              </span>
+            </button>
           </li>
         ))}
       </ul>
+
+      {open && (
+        <ExerciseDetail
+          name={open.name}
+          primaryMuscle={open.primaryMuscle}
+          muscleGroup={open.muscleGroup}
+          equipment={open.equipment}
+          instructions={open.instructions || open.description}
+          onClose={() => setOpen(null)}
+        />
+      )}
     </div>
   );
 }
