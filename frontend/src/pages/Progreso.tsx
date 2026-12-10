@@ -10,7 +10,8 @@ import {
 import { bodyWeightApi } from "../api/bodyweight";
 import { progressApi } from "../api/progress";
 import type { BodyWeightResponse } from "../types/bodyweight";
-import type { DashboardResponse } from "../types/progress";
+import type { ActivityResponse, DashboardResponse } from "../types/progress";
+import { ActivityCalendar } from "../components/ActivityCalendar";
 import { ApiRequestError } from "../types/common";
 
 function today(): string {
@@ -37,7 +38,10 @@ export default function Progreso() {
       );
   }
 
+  const [activity, setActivity] = useState<ActivityResponse | null>(null);
+
   useEffect(() => {
+    progressApi.getActivity().then(setActivity).catch(() => undefined);
     setIsLoading(true);
     Promise.all([loadHistory(), progressApi.getDashboard().then(setDashboard)])
       .catch(() => setError("No se pudo cargar tu progreso"))
@@ -92,6 +96,8 @@ export default function Progreso() {
       <h1 className="text-xl font-semibold text-slate-900">Progreso</h1>
 
       {error && <p className="text-sm text-red-600">{error}</p>}
+
+      {activity && <ActivityCalendar days={activity.days} />}
 
       {dashboard && (
         <div className="grid grid-cols-2 gap-3">

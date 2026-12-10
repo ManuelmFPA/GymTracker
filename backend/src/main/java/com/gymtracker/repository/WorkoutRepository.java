@@ -37,4 +37,27 @@ public interface WorkoutRepository extends JpaRepository<Workout, Long> {
             """)
     List<Object[]> countCompletedSinceByUser(@Param("userIds") java.util.Collection<Long> userIds,
                                              @Param("from") LocalDateTime from);
+
+    /**
+     * Resumen de entrenos completados de varios usuarios en un rango:
+     * [userId, workoutId, inicio, nombre de la rutina, duración (s), volumen, series efectivas].
+     * Volumen y series cuentan solo series completadas que no son de calentamiento.
+     */
+    @Query("""
+            SELECT w.user.id, w.id, w.startTime, w.routineNameSnapshot, w.duration,
+                   COALESCE(SUM(CASE WHEN s.status = 'COMPLETED' AND s.setType <> 'WARMUP'
+                                     AND s.weight IS NOT NULL AND s.repetitions IS NOT NULL
+                                THEN s.weight * s.repetitions ELSE 0 END), 0),
+                   COALESCE(SUM(CASE WHEN s.status = 'COMPLETED' AND s.setType <> 'WARMUP' THEN 1 ELSE 0 END), 0)
+            FROM Workout w
+            LEFT JOIN w.exercises we
+            LEFT JOIN we.sets s
+            WHERE w.user.id IN :userIds AND w.status = 'COMPLETED'
+            AND w.startTime >= :from AND w.startTime < :to
+            GROUP BY w.user.id, w.id, w.startTime, w.routineNameSnapshot, w.duration
+            ORDER BY w.startTime DESC
+            """)
+    List<Object[]> summarizeCompleted(@Param("userIds") java.util.Collection<Long> userIds,
+                                      @Param("from") LocalDateTime from,
+                                      @Param("to") LocalDateTime to);
 }

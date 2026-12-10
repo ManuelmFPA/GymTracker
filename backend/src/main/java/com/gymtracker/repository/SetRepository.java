@@ -96,4 +96,23 @@ public interface SetRepository extends JpaRepository<Set, Long> {
             """)
     List<Object[]> findStrengthSets(@Param("userIds") Collection<Long> userIds,
                                     @Param("names") Collection<String> names);
+
+    /**
+     * Ejercicios trabajados por entreno desde una fecha (para la recuperación muscular):
+     * [nombre, músculo principal, grupo, último momento de la serie, series efectivas].
+     */
+    @Query("""
+            SELECT e.name, e.primaryMuscle, e.muscleGroup, MAX(COALESCE(s.completedAt, w.startTime)), COUNT(s)
+            FROM Set s
+            JOIN s.workoutExercise we
+            JOIN we.workout w
+            JOIN we.exercise e
+            WHERE w.user.id = :userId
+            AND w.status = 'COMPLETED'
+            AND w.startTime >= :from
+            AND s.status = 'COMPLETED'
+            AND s.setType <> 'WARMUP'
+            GROUP BY e.name, e.primaryMuscle, e.muscleGroup, w.id
+            """)
+    List<Object[]> findMuscleWorkSince(@Param("userId") Long userId, @Param("from") LocalDateTime from);
 }

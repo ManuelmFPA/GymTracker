@@ -33,3 +33,29 @@ export interface ExerciseProgressResponse {
   lastWorkoutDate: string | null;
   history: ProgressPointResponse[];
 }
+
+/** Un día del calendario de entrenos. */
+export interface ActivityDay {
+  date: string; // YYYY-MM-DD
+  workouts: number;
+  volume: number;
+}
+
+/** Un ejercicio trabajado en un entreno reciente (para la recuperación). */
+export interface MuscleWork {
+  exerciseName: string;
+  primaryMuscle: string | null;
+  muscleGroup: string | null;
+  hoursAgo: number;
+  sets: number;
+}
+
+export interface ActivityResponse {
+  weeklyGoal: number;
+  workoutsThisWeek: number;
+  streakWeeks: number;
+  bestStreakWeeks: number;
+  weekStart: string;
+  days: ActivityDay[];
+  recentWork: MuscleWork[];
+}

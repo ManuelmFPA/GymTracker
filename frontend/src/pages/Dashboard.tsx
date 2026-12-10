@@ -8,16 +8,22 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { Users } from "lucide-react";
 import { progressApi } from "../api/progress";
-import type { DashboardResponse } from "../types/progress";
+import type { ActivityResponse, DashboardResponse } from "../types/progress";
+import { WeeklyGoalCard } from "../components/WeeklyGoalCard";
+import { RecoveryCard } from "../components/RecoveryCard";
 import { ApiRequestError } from "../types/common";
 
 export default function Dashboard() {
   const [data, setData] = useState<DashboardResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [activity, setActivity] = useState<ActivityResponse | null>(null);
 
   useEffect(() => {
+    // Aparte: si falla, el resto del inicio igual se muestra.
+    progressApi.getActivity().then(setActivity).catch(() => undefined);
     progressApi
       .getDashboard()
       .then(setData)
@@ -53,12 +59,35 @@ export default function Dashboard() {
         </p>
       </div>
 
+      {activity && (
+        <WeeklyGoalCard
+          activity={activity}
+          onChangeGoal={async (goal) => setActivity(await progressApi.setWeeklyGoal(goal))}
+        />
+      )}
+
       <div className="grid grid-cols-2 gap-3">
         <StatCard label="Peso actual" value={data.currentWeight ? `${data.currentWeight} kg` : "—"} />
         <StatCard label="Esta semana" value={`${data.workoutsThisWeek} entren.`} />
         <StatCard label="Volumen semanal" value={`${Math.round(data.weeklyVolume)} kg`} />
         <StatCard label="Este mes" value={`${data.workoutsThisMonth} entren.`} />
       </div>
+
+      {activity && <RecoveryCard work={activity.recentWork} />}
+
+      <Link
+        to="/amigos"
+        className="flex items-center gap-3 bg-white rounded-xl shadow p-4 hover:ring-2 hover:ring-blue-200 transition"
+      >
+        <span className="w-10 h-10 rounded-full bg-orange-100 flex items-center justify-center shrink-0">
+          <Users size={20} className="text-orange-600" />
+        </span>
+        <span className="flex-1">
+          <span className="block font-medium text-slate-900">Amigos</span>
+          <span className="block text-xs text-slate-500">Mira sus entrenos, reacciona y compite en los retos de la semana</span>
+        </span>
+        <span className="text-slate-400">›</span>
+      </Link>
 
       {chartData.length > 1 && (
         <div className="bg-white rounded-lg shadow p-4">

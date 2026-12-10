@@ -1,5 +1,7 @@
 import { apiClient } from "./client";
-import type { FriendResponse, LeaderboardEntry } from "../types/friend";
+import type {
+  ChallengesResponse,
+  FeedItem, FriendResponse, LeaderboardEntry } from "../types/friend";
 
 export const friendsApi = {
   async getAll(): Promise<FriendResponse[]> {
@@ -23,6 +25,21 @@ export const friendsApi = {
 
   async getLeaderboard(): Promise<LeaderboardEntry[]> {
     const res = await apiClient.get<LeaderboardEntry[]>("/friends/leaderboard");
+    return res.data;
+  },
+
+  async getFeed(): Promise<FeedItem[]> {
+    const res = await apiClient.get<FeedItem[]>("/friends/feed");
+    return res.data;
+  },
+
+  /** Mismo emoji que ya tenías (o vacío) quita la reacción. */
+  async react(workoutId: number, emoji: string): Promise<void> {
+    await apiClient.put(`/friends/feed/${workoutId}/reaction`, { emoji });
+  },
+
+  async getChallenges(): Promise<ChallengesResponse> {
+    const res = await apiClient.get<ChallengesResponse>("/friends/challenges");
     return res.data;
   },
 };

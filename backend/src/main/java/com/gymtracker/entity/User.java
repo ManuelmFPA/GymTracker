@@ -47,6 +47,11 @@ public class User {
     @Column(length = 1)
     private String sex;
 
+    // Entrenos por semana que el usuario se propone (para la racha).
+    @Builder.Default
+    @Column(name = "weekly_goal", nullable = false)
+    private Integer weeklyGoal = 3;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 

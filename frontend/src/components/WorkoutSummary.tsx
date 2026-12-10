@@ -1,5 +1,25 @@
 import { PartyPopper } from "lucide-react";
 import type { WorkoutResponse } from "../types/workout";
+import { exerciseVisual, type MuscleShape } from "../utils/exerciseMedia";
+import { MuscleMap } from "./MuscleMap";
+
+/** Músculos trabajados en el entreno y series efectivas por grupo muscular. */
+function workedMuscles(workout: WorkoutResponse) {
+  const primary = new Set<MuscleShape>();
+  const secondary = new Set<MuscleShape>();
+  const byGroup = new Map<string, number>();
+  for (const ex of workout.exercises) {
+    const done = ex.sets.filter((s) => s.status === "COMPLETED" && s.setType !== "WARMUP").length;
+    if (done === 0) continue;
+    const v = exerciseVisual(ex.exerciseName, null, ex.muscleGroup);
+    v.primary.forEach((m) => primary.add(m));
+    v.secondary.forEach((m) => secondary.add(m));
+    byGroup.set(ex.muscleGroup, (byGroup.get(ex.muscleGroup) ?? 0) + done);
+  }
+  primary.forEach((m) => secondary.delete(m));
+  const groups = [...byGroup.entries()].sort((a, b) => b[1] - a[1]);
+  return { primary, secondary, groups };
+}
 
 function countCompletedSets(workout: WorkoutResponse): number {
   return workout.exercises.reduce(
@@ -19,6 +39,7 @@ function formatDuration(seconds: number | null): string {
 /** Resumen al terminar el entrenamiento. */
 export function WorkoutSummary({ workout, onDone }: { workout: WorkoutResponse; onDone: () => void }) {
   const sets = countCompletedSets(workout);
+  const worked = workedMuscles(workout);
 
   return (
     <div className="p-4 space-y-4">
@@ -39,6 +60,29 @@ export function WorkoutSummary({ workout, onDone }: { workout: WorkoutResponse; 
           ))}
         </div>
       </div>
+
+      {worked.groups.length > 0 && (
+        <div className="bg-white rounded-xl shadow p-4">
+          <p className="font-medium text-slate-900 mb-3">Lo que trabajaste hoy</p>
+          <div className="flex items-center gap-4">
+            <MuscleMap
+              primary={worked.primary}
+              secondary={worked.secondary}
+              className="w-36 shrink-0 animate-[pop_0.5s_ease-out]"
+            />
+            <ul className="flex-1 space-y-1.5">
+              {worked.groups.map(([group, n]) => (
+                <li key={group} className="flex items-center justify-between text-sm">
+                  <span className="text-slate-700">{group}</span>
+                  <span className="text-xs font-medium text-red-700 bg-red-50 rounded-full px-2 py-0.5">
+                    {n} serie{n === 1 ? "" : "s"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
 
       <button
         onClick={onDone}

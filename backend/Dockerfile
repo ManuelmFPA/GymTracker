@@ -18,6 +18,8 @@ EXPOSE 8080
 
 # Opciones para arrancar más rápido con la poca CPU del plan gratis de Render:
 # compilador JIT sencillo, recolector de basura serial y memoria ajustada al contenedor.
-ENV JAVA_OPTS="-XX:TieredStopAtLevel=1 -XX:+UseSerialGC -XX:MaxRAMPercentage=75 -Xss512k"
+# Hora de Colombia: así los días del calendario y las semanas (lunes) cuadran con la del usuario.
+ENV TZ=America/Bogota
+ENV JAVA_OPTS="-Duser.timezone=America/Bogota -XX:TieredStopAtLevel=1 -XX:+UseSerialGC -XX:MaxRAMPercentage=75 -Xss512k"
 
 ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -Dserver.port=${PORT:-8080} -jar app.jar"]

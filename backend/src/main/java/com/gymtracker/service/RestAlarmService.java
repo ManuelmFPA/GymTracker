@@ -140,13 +140,23 @@ public class RestAlarmService {
     }
 
     private void sendRestDone(Long userId) {
+        sendToUser(userId, "¡Descanso terminado!", "A por la siguiente serie 💪", "rest-timer", "/entrenar");
+    }
+
+    /** Aviso en segundo plano a un usuario (p. ej. "Ana reaccionó a tu entreno"); no bloquea. */
+    public void notifyAsync(Long userId, String title, String body, String tag, String url) {
+        scheduler.execute(() -> sendToUser(userId, title, body, tag, url));
+    }
+
+    /** Envía un aviso push a todos los dispositivos del usuario que lo activaron. */
+    private void sendToUser(Long userId, String title, String body, String tag, String url) {
         String payload;
         try {
             payload = objectMapper.writeValueAsString(Map.of(
-                    "title", "¡Descanso terminado!",
-                    "body", "A por la siguiente serie 💪",
-                    "tag", "rest-timer",
-                    "url", "/entrenar"));
+                    "title", title,
+                    "body", body,
+                    "tag", tag,
+                    "url", url));
         } catch (Exception e) {
             return;
         }
